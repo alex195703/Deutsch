@@ -92,8 +92,8 @@ function AuthorBadge({
 export default function DeutschTrainer() {
   const L = useL()
   useTitle('Німецька A1–B1 — тренажер професора Орлова О.В.', 'Немецкий A1–B1 — тренажёр профессора Орлова А.В.')
-  const { map, record, setLearned, resetAll, learnedCount } = useProgress()
-  const { rank, s: g } = useGamify()
+  const { map, record, setLearned, resetAll, learnedCount, importMap } = useProgress()
+  const { rank, s: g, snap } = useGamify()
   const [tab, setTab] = useState<Tab>('words')
 
   const TABS: { id: Tab; label: string }[] = [
@@ -140,7 +140,7 @@ export default function DeutschTrainer() {
             ✅ {learnedCount} / {TOTAL_WORDS} {L('слів позначено вивченими', 'слов помечено выученными')}
           </p>
           <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-            {rank.emoji} {rank.de} · {g.xp} XP · 🔥 {g.days.length}
+            {rank.emoji} {rank.de} · {g.xp} XP · <span title={L('Серія днів підряд', 'Серия дней подряд')}>🔥 {snap.streakDays}</span>
           </p>
         </header>
 
@@ -169,16 +169,16 @@ export default function DeutschTrainer() {
         {tab === 'cards' && <CardsTab map={map} setLearned={setLearned} />}
         {tab === 'quiz' && <QuizTab record={record} />}
         {tab === 'articles' && <ArticlesTab record={record} />}
-        {tab === 'verbs' && <VerbsTab />}
+        {tab === 'verbs' && <VerbsTab record={record} />}
         {tab === 'modal' && <ModalTab record={record} />}
-        {tab === 'pronouns' && <PronounsTab />}
-        {tab === 'preps' && <PrepsTab />}
+        {tab === 'pronouns' && <PronounsTab record={record} />}
+        {tab === 'preps' && <PrepsTab record={record} />}
         {tab === 'phrases' && <PhrasesTab map={map} setLearned={setLearned} />}
         {tab === 'builder' && <BuilderTab record={record} />}
-        {tab === 'grammar' && <GrammarTab />}
-        {tab === 'books' && <BooksTab />}
+        {tab === 'grammar' && <GrammarTab record={record} />}
+        {tab === 'books' && <BooksTab record={record} />}
         {tab === 'exam' && <ExamTab record={record} />}
-        {tab === 'progress' && <ProgressTab map={map} />}
+        {tab === 'progress' && <ProgressTab map={map} importMap={importMap} />}
       </main>
 
       {/* Тости про нові досягнення — поверх будь-якої вкладки */}

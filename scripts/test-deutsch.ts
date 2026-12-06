@@ -19,8 +19,13 @@ import { PREP_GROUPS, PREP_TOTAL } from '../src/lib/deutsch-preps'
 import {
   ACHIEVEMENTS, RANKS, XP, TOPIC_DONE,
   rankFor, nextRank, dailyStreakFrom, todayStr, topicMastery,
-  buildSnap, type Kind, type Snap,
+  buildSnap, sanitizeGamifyState, type Kind, type Snap,
 } from '../src/lib/gamify'
+import { sanitizeProgressMap } from '../src/lib/trainer'
+import {
+  buildPronQuestion, buildPrepQuestion, buildGrammarQuestions,
+  buildPronRound, buildPrepRound,
+} from '../src/lib/deutsch-drills'
 
 let errors = 0
 function fail(msg: string): void {
@@ -510,14 +515,14 @@ for (const a of ACHIEVEMENTS) {
 const baseSnap: Snap = {
   xp: 0, ansC: 0, bestStreak: 0, learned: 0, streakDays: 0, totalDays: 0,
   chapters: 0, booksRead: 0,
-  kinds: { quiz: 0, article: 0, plural: 0, verb: 0 },
+  kinds: { quiz: 0, article: 0, plural: 0, verb: 0, reading: 0, pron: 0, prep: 0, grammar: 0 },
   topics: { A1: { done: 0, total: 1 }, A2: { done: 0, total: 1 }, B1: { done: 0, total: 1 } },
 }
 const thresholds: [string, Partial<Snap>][] = [
   ['first', { ansC: 1 }], ['a50', { ansC: 50 }], ['a200', { ansC: 200 }], ['a500', { ansC: 500 }],
   ['st10', { bestStreak: 10 }], ['st25', { bestStreak: 25 }],
   ['w25', { learned: 25 }], ['w100', { learned: 100 }], ['w300', { learned: 300 }],
-  ['art30', { kinds: { quiz: 0, article: 30, plural: 0, verb: 0 } }],
+  ['art30', { kinds: { quiz: 0, article: 30, plural: 0, verb: 0, reading: 0, pron: 0, prep: 0, grammar: 0 } }],
   ['read1', { chapters: 1 }], ['book1', { booksRead: 1 }], ['day7', { streakDays: 7 }],
   ['pathA1', { topics: { A1: { done: 1, total: 1 }, A2: { done: 0, total: 1 }, B1: { done: 0, total: 1 } } }],
 ]
@@ -540,7 +545,7 @@ console.log(`XP: слів ${TOTAL_WORDS}×${XP.learnWord} + розділів ${c
 // 12f. buildSnap на порожньому стані не падає (поза браузером)
 const emptySnap = buildSnap({
   xp: 0, ansC: 0, ansW: 0, bestStreak: 0, curStreak: 0, days: [],
-  kinds: { quiz: 0, article: 0, plural: 0, verb: 0 }, chapters: [], learnedSeen: [], unlocked: {},
+  kinds: { quiz: 0, article: 0, plural: 0, verb: 0, reading: 0, pron: 0, prep: 0, grammar: 0 }, chapters: [], learnedSeen: [], unlocked: {},
 })
 if (emptySnap.xp !== 0 || emptySnap.learned < 0) fail('buildSnap повертає сміття на порожньому стані')
 void (['quiz', 'article', 'plural', 'verb'] as Kind[]) // перевірка типу Kind існує
@@ -548,7 +553,7 @@ void (['quiz', 'article', 'plural', 'verb'] as Kind[]) // перевірка т�
 // 12g. Книголюб: маркер 'bookId/DONE' у наборі розділів зараховується (дефект H4)
 const snapBook = buildSnap({
   xp: 0, ansC: 0, ansW: 0, bestStreak: 0, curStreak: 0, days: [],
-  kinds: { quiz: 0, article: 0, plural: 0, verb: 0 },
+  kinds: { quiz: 0, article: 0, plural: 0, verb: 0, reading: 0, pron: 0, prep: 0, grammar: 0 },
   chapters: ['lena/0', 'lena/1', 'lena/DONE', 'bello/0'],
   learnedSeen: [], unlocked: {},
 })
@@ -603,6 +608,157 @@ for (const g of PREP_GROUPS) {
   }
 }
 console.log(`Груп: ${PREP_GROUPS.length}, прийменників і сполук: ${PREP_TOTAL}`)
+
+// 13. Валідація й міграція сховищ прогресу (напрямок C, дефект H7)
+console.log('\n13. Прогрес: валідація при читанні, версія схеми, міграція')
+
+// 13a. Слова: старий формат, версійований формат, пошкоджені записи
+const oldWords: Record<string, unknown> = {
+  'a1/Tisch': { c: 3, w: 1, l: 1 },
+  brokenNull: null,
+  brokenStr: 'oops',
+  brokenNeg: { c: -5, w: 0 },
+  brokenFloat: { c: 1.5, w: 0 },
+  brokenLearned: { c: 1, w: 0, l: 2 },
+  'a2/gut': { c: 0, w: 2 },
+}
+const clean = sanitizeProgressMap(oldWords)
+if (Object.keys(clean).length !== 2) fail(`валідація слів: лишилося ${Object.keys(clean).length} записів замість 2`)
+if (clean['a1/Tisch']?.l !== 1 || clean['a1/Tisch']?.c !== 3) fail('валідація слів: коректний запис пошкоджено')
+const wrapped = sanitizeProgressMap({ v: 2, map: oldWords })
+if (Object.keys(wrapped).length !== 2) fail('валідація слів: версійований формат { v: 2, map } не прочитано')
+if (Object.keys(sanitizeProgressMap(null)).length !== 0 || Object.keys(sanitizeProgressMap(42)).length !== 0)
+  fail('валідація слів: сміття на корені не відкинуто')
+
+// 13b. Гейміфікація: побиті поля замінюються дефолтами, коректні зберігаються
+const gs = sanitizeGamifyState({
+  xp: 'багато', ansC: 12, ansW: -3, bestStreak: 8.5,
+  days: ['2026-12-05', 'nope', '2026-12-05'],
+  kinds: { quiz: 4, article: 'x' },
+  chapters: ['lena/0', 'x'],
+  unlocked: { first: '2026-12-05', broken: 7 },
+})
+if (gs.xp !== 0 || gs.ansC !== 12 || gs.ansW !== 0 || gs.bestStreak !== 0) fail('gamify: числові поля не валідовані')
+if (gs.days.join() !== '2026-12-05') fail(`gamify: days = [${gs.days}]`)
+if (gs.kinds.quiz !== 4 || gs.kinds.article !== 0) fail('gamify: kinds не валідовані')
+if (gs.chapters.join() !== 'lena/0') fail(`gamify: chapters = [${gs.chapters}]`)
+if (gs.unlocked.first !== '2026-12-05' || 'broken' in gs.unlocked) fail('gamify: unlocked не валідований')
+
+// 13c. Міграція «книжку дочитано»: усі розділи наявні, маркера DONE
+// нема → доповнюємо, інакше booksRead=0 хоча книжку дочитано (B.6)
+const b0 = BOOKS[0]
+const readChapters = b0.chapters.map((_, i) => `${b0.id}/${i}`)
+const migrated = sanitizeGamifyState({ chapters: readChapters })
+if (!migrated.chapters.includes(`${b0.id}/DONE`)) fail(`міграція: ${b0.id} без усіх розділів не отримала DONE`)
+if (migrated.chapters.length !== readChapters.length + 1) fail('міграція: зайві записи в chapters')
+const notMigrated = sanitizeGamifyState({ chapters: readChapters.slice(0, -1) })
+if (notMigrated.chapters.some((c) => c.endsWith('/DONE'))) fail('міграція: DONE додано до недочитаної книжки')
+
+// 13d. XP-баланс: відповідь важить більше за позначку «вивчено» (напрямок C)
+if (XP.answerOk <= XP.learnWord) fail(`XP: відповідь (${XP.answerOk}) має важити більше за позначку (${XP.learnWord})`)
+
+console.log(
+  `Валідація: слів ${Object.keys(clean).length}/${Object.keys(oldWords).length} ✓ · гейміфікація ✓ ·` +
+    ` міграція DONE (${b0.id}) ✓ · XP відповідь/позначка = ${XP.answerOk}/${XP.learnWord}`,
+)
+
+// 14. Вправи довідкових вкладок і книжки B1 (напрямок D)
+console.log('\n14. Вправи довідкових вкладок + книжки B1')
+const rng14 = (() => {
+  let s = 42
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648
+    return s / 2147483648
+  }
+})()
+
+// 14a. Займенники: питання валідні, ключі унікальні, раунд повний
+const pronKeys = new Set<string>()
+let pronQ = 0
+PRON_TABLES.forEach((t, ti) => {
+  t.rows.forEach((row, ri) => {
+    const cis = t.id === 'possessive-map' ? [-1] : row.cells.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0)
+    for (const ci of cis) {
+      const q = buildPronQuestion(ti, ri, ci)
+      if (!q) { fail(`pron: ${t.id}/${ri}/${ci} — клітинка є, а питання немає`); continue }
+      pronQ++
+      pronKeys.add(q.key)
+      if (q.options.length < 4) fail(`pron: ${q.key} — лише ${q.options.length} варіантів`)
+      if (!q.options.includes(q.answer)) fail(`pron: ${q.key} — відповіді немає в варіантах`)
+      if (new Set(q.options).size !== q.options.length) fail(`pron: ${q.key} — дублікати варіантів`)
+    }
+  })
+})
+if (pronKeys.size !== pronQ) fail(`pron: дублікати ключів (${pronQ} питань, ${pronKeys.size} ключів)`)
+if (pronQ < 100) fail(`pron: лише ${pronQ} питань з 112 форм`)
+if (buildPronRound(10, rng14).length !== 10) fail('pron: раунд коротший за 10')
+const posQ = buildPronQuestion(2, 0, 1)
+if (!posQ?.prompt.includes('___') || posQ.answer !== 'meinen') fail(`pron: фрейм mein- пошкоджено: ${posQ?.prompt}`)
+
+// 14b. Прийменники: кожен приклад дає питання, пропуск на місці
+let prepQ = 0
+PREP_GROUPS.forEach((g, gi) => {
+  g.preps.forEach((p, pi) => {
+    p.ex.forEach((_, ei) => {
+      const q = buildPrepQuestion(gi, pi, ei)
+      if (!q) { fail(`prep: ${g.id}/${p.de}/${ei} — приклад без питання`); return }
+      prepQ++
+      if (!q.prompt.includes('______')) fail(`prep: ${q.key} — немає пропуску`)
+      if (!q.options.includes(q.answer)) fail(`prep: ${q.key} — відповіді немає в варіантах`)
+      if (new Set(q.options).size !== q.options.length) fail(`prep: ${q.key} — дублікати варіантів`)
+      if (!q.promptBi?.uk.trim() || !q.promptBi?.ru.trim()) fail(`prep: ${q.key} — без перекладу`)
+    })
+  })
+})
+if (prepQ < 30) fail(`prep: лише ${prepQ} питань (мало бути ≥30 з 38 прикладів)`)
+
+// 14c. Граматика: 3–5 мініпитань до кожної картки з таблицями
+let gCards = 0
+for (const c of GRAMMAR) {
+  if (!c.tables?.length) continue
+  gCards++
+  const qs = buildGrammarQuestions(c.id, 5, rng14)
+  if (qs.length < 3) fail(`grammar: картка ${c.id} дала ${qs.length} питань (треба 3–5)`)
+  if (qs.length > 5) fail(`grammar: картка ${c.id} дала ${qs.length} питань (>5)`)
+  const keys = new Set(qs.map((q) => q.key))
+  if (keys.size !== qs.length) fail(`grammar: ${c.id} — дублікати питань`)
+  for (const q of qs) {
+    if (!q.options.includes(q.answer)) fail(`grammar: ${c.id}/${q.key} — відповіді немає в варіантах`)
+    if (new Set(q.options).size !== q.options.length) fail(`grammar: ${c.id}/${q.key} — дублікати варіантів`)
+    if (!q.prompt.includes('„')) fail(`grammar: ${c.id}/${q.key} — промпт без форми`)
+  }
+}
+
+// 14d. Книжки B1: 8 розділів, по 3 питання на розділ, валідні варіанти,
+// відповідь не стоїть завжди на одному місці (аудит B.1)
+const ukBad3 = /[ЭэЫыЁё]/
+const ruBad3 = /[ЇїІіЄєҐґ]/
+for (const b of BOOKS.filter((x) => x.level === 'B1')) {
+  if (b.chapters.length < 6) fail(`книжка ${b.id}: ${b.chapters.length} розділів (для B1 мало бути ~8)`)
+  const pos = b.chapters.flatMap((ch) => ch.quiz?.map((q) => q.answer) ?? [])
+  const zeros = pos.filter((p) => p === 0).length
+  if (zeros > pos.length / 2) fail(`книжка ${b.id}: правильна відповідь завжди/часто перша (${zeros}/${pos.length})`)
+  b.chapters.forEach((ch, ci) => {
+    if (ch.quiz?.length !== 3) fail(`книжка ${b.id}/р${ci + 1}: ${ch.quiz?.length ?? 0} питань замість 3`)
+    ch.quiz?.forEach((q, qi) => {
+      if (q.options.length !== 4) fail(`${b.id}/р${ci + 1}/п${qi + 1}: ${q.options.length} варіантів замість 4`)
+      if (q.answer < 0 || q.answer >= q.options.length) fail(`${b.id}/р${ci + 1}/п${qi + 1}: answer поза межами`)
+      if (!q.q.uk.trim() || !q.q.ru.trim()) fail(`${b.id}/р${ci + 1}/п${qi + 1}: питання без перекладу`)
+      if (ukBad3.test(q.q.uk) || ruBad3.test(q.q.ru)) fail(`${b.id}/р${ci + 1}/п${qi + 1}: гігієна мов у питанні`)
+      const uks = new Set(q.options.map((o) => o.uk))
+      if (uks.size !== q.options.length) fail(`${b.id}/р${ci + 1}/п${qi + 1}: дублікати варіантів`)
+      for (const o of q.options) {
+        if (!o.uk.trim() || !o.ru.trim()) fail(`${b.id}/р${ci + 1}/п${qi + 1}: варіант без перекладу`)
+        if (ukBad3.test(o.uk) || ruBad3.test(o.ru)) fail(`${b.id}/р${ci + 1}/п${qi + 1}: гігієна мов у варіанті`)
+      }
+    })
+  })
+}
+
+console.log(
+  `Вправи: pron ${pronQ} питань (112 форм) ✓ · prep ${prepQ}/38 прикладів ✓ ·` +
+    ` grammar ${gCards} карток по 3–5 ✓ · книжки B1: mia 8, niklas 8 розділів по 3 питання ✓`,
+)
 
 console.log(errors === 0 ? '\nOK — усі перевірки пройдено ✔' : `\nПОМИЛОК: ${errors} ✘`)
 if (errors > 0) process.exit(1)

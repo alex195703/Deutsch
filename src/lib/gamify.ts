@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { Bi } from './i18n'
 import { TOPICS, wordKey, type Level } from './deutsch-data'
+import { BOOKS } from './deutsch-books'
 
 // ---------- РАНГИ (траєкторія навчання) ----------
 
@@ -53,16 +54,16 @@ export function nextRank(xp: number): Rank | undefined {
 // ---------- XP ----------
 
 export const XP = {
-  answerOk: 3,      // правильна відповідь у вправі
-  learnWord: 5,     // слово позначено вивченим (одноразово)
-  chapter: 15,      // прочитано розділ книжки (одноразово)
+  answerOk: 8,      // правильна відповідь у вправі — важить більше за позначку (напрямок C)
+  learnWord: 3,     // слово позначено вивченим (одноразово)
+  chapter: 15,      // розділ прочитано до кінця (одноразово; за відкриття XP немає — M3)
   bookDone: 40,     // бонус за дочитану книжку
   dayVisit: 10,     // перша активність за день
 } as const
 
 // ---------- ДОСЯГНЕННЯ ----------
 
-export type Kind = 'quiz' | 'article' | 'plural' | 'verb'
+export type Kind = 'quiz' | 'article' | 'plural' | 'verb' | 'reading' | 'pron' | 'prep' | 'grammar'
 
 /** Знімок похідних показників (будує buildSnap) */
 export type Snap = {
@@ -174,10 +175,99 @@ export type GamifyState = {
 const STORAGE_KEY = 'deutsch-gamify-v1'
 const WORDS_KEY = 'deutsch-progress-v1' // сховище trainer.tsx — читаємо
 
+// ---------- ПЕРЕВІРКА І ВЕРСІЯ СХОВИЩ (напрямок C, дефект H7) ----------
+
+export const GAMIFY_VERSION = 2
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const CHAPTER_KEY = /^[\w-]+\/(\d+|DONE)$/
+
+function isRec(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x)
+}
+
+function intAt(o: Record<string, unknown>, k: string, def: number): number {
+  const v = o[k]
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1e9 ? v : def
+}
+
+function strArrAt(o: Record<string, unknown>, k: string, re?: RegExp, cap = 5000): string[] {
+  const v = o[k]
+  if (!Array.isArray(v)) return []
+  const out = v.filter((x): x is string => typeof x === 'string' && (re ? re.test(x) : x.length > 0))
+  return [...new Set(out)].slice(-cap)
+}
+
+/**
+ * Валідація стану гейміфікації при читанні: пошкоджені поля
+ * відкидаються (заміна дефолтом), коректні зберігаються.
+ * Плюс міграція старих станів. Чиста функція — імпортується
+ * тестами (npm test) і процедурою імпорту резервної копії.
+ */
+export function sanitizeGamifyState(data: unknown): GamifyState {
+  const s = emptyState()
+  if (!isRec(data)) return s
+  s.xp = intAt(data, 'xp', 0)
+  s.ansC = intAt(data, 'ansC', 0)
+  s.ansW = intAt(data, 'ansW', 0)
+  s.bestStreak = intAt(data, 'bestStreak', 0)
+  s.curStreak = intAt(data, 'curStreak', 0)
+  s.days = strArrAt(data, 'days', ISO_DATE)
+  if (isRec(data.kinds)) {
+    for (const k of Object.keys(s.kinds) as Kind[]) s.kinds[k] = intAt(data.kinds, k, 0)
+  }
+  s.chapters = strArrAt(data, 'chapters', CHAPTER_KEY)
+  s.learnedSeen = strArrAt(data, 'learnedSeen')
+  if (isRec(data.unlocked)) {
+    for (const [k, v] of Object.entries(data.unlocked)) {
+      if (typeof v === 'string' && ISO_DATE.test(v)) s.unlocked[k] = v
+    }
+  }
+  return migrateBookDones(s)
+}
+
+/** Старі стани без маркера 'bookId/DONE': якщо всі розділи книжки
+ *  прочитані, доповнюємо маркер — інакше booksRead=0 і «Книголюб»
+ *  закритий, хоча книжки дочитано (сценарій B.6). */
+function migrateBookDones(s: GamifyState): GamifyState {
+  const seen = new Set(s.chapters)
+  const add: string[] = []
+  for (const b of BOOKS) {
+    const doneKey = `${b.id}/DONE`
+    if (seen.has(doneKey)) continue
+    let all = true
+    for (let i = 0; i < b.chapters.length; i++) if (!seen.has(`${b.id}/${i}`)) { all = false; break }
+    if (all) add.push(doneKey)
+  }
+  return add.length ? { ...s, chapters: [...s.chapters, ...add] } : s
+}
+
+/**
+ * Валідація сховища слів trainer'а: пошкоджені записи
+ * відкидаються по одному, решта зберігається. Приймає і старий
+ * формат (просто map), і новий версійований ({ v: 2, map }).
+ * Живе тут, бо gamify читає це сховище безпосередньо, а імпорт
+ * з trainer.tsx зробив би цикл.
+ */
+export function sanitizeWordsStore(data: unknown): Record<string, { c?: number; w?: number; l?: 1 }> {
+  let body: unknown = data
+  if (isRec(data) && typeof data.v === 'number' && isRec(data.map)) body = data.map
+  if (!isRec(body)) return {}
+  const okNum = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 1e9
+  const out: Record<string, { c?: number; w?: number; l?: 1 }> = {}
+  for (const [k, v] of Object.entries(body)) {
+    if (!isRec(v)) continue
+    if (!okNum(v.c) || !okNum(v.w)) continue
+    if (v.l !== undefined && v.l !== 1) continue
+    out[k] = { c: v.c, w: v.w, ...(v.l === 1 ? { l: 1 } : {}) }
+  }
+  return out
+}
+
 function emptyState(): GamifyState {
   return {
     xp: 0, ansC: 0, ansW: 0, bestStreak: 0, curStreak: 0,
-    days: [], kinds: { quiz: 0, article: 0, plural: 0, verb: 0 },
+    days: [], kinds: { quiz: 0, article: 0, plural: 0, verb: 0, reading: 0, pron: 0, prep: 0, grammar: 0 },
     chapters: [], learnedSeen: [], unlocked: {},
   }
 }
@@ -187,8 +277,9 @@ function readWordsLearned(): string[] {
     if (typeof window === 'undefined') return []
     const raw = localStorage.getItem(WORDS_KEY)
     if (!raw) return []
-    const map = JSON.parse(raw) as Record<string, { l?: 1 }>
-    return Object.entries(map).filter(([, s]) => s.l).map(([k]) => k)
+    return Object.entries(sanitizeWordsStore(JSON.parse(raw)))
+      .filter(([, s]) => s.l)
+      .map(([k]) => k)
   } catch {
     return []
   }
@@ -199,8 +290,9 @@ function readStorage(): GamifyState {
     if (typeof window === 'undefined') return emptyState()
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return { ...emptyState(), learnedSeen: readWordsLearned() }
-    const s = JSON.parse(raw) as Partial<GamifyState>
-    return { ...emptyState(), ...s, kinds: { ...emptyState().kinds, ...(s.kinds ?? {}) } }
+    const s = sanitizeGamifyState(JSON.parse(raw))
+    // «вивчені» слова добираємо зі сховища trainer'а (може оновлюватись окремо)
+    return { ...s, learnedSeen: [...new Set([...s.learnedSeen, ...readWordsLearned()])] }
   } catch {
     return emptyState()
   }
@@ -208,7 +300,8 @@ function readStorage(): GamifyState {
 
 function writeStorage(s: GamifyState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
+    // версія схеми в записі (напрямок C); при читанні sanitize її відкидає
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: GAMIFY_VERSION, ...s }))
   } catch {
     /* приватний режим — стан лише на сеанс */
   }
@@ -254,7 +347,7 @@ function readTrainerMap(): Record<string, { c?: number; w?: number; l?: 1 }> {
   try {
     if (typeof window === 'undefined') return {}
     const raw = localStorage.getItem(WORDS_KEY)
-    return raw ? (JSON.parse(raw) as Record<string, { c?: number; w?: number; l?: 1 }>) : {}
+    return raw ? sanitizeWordsStore(JSON.parse(raw)) : {}
   } catch {
     return {}
   }
@@ -402,6 +495,37 @@ function getSnapshot(): GamifyState {
 function hydrate(): void {
   hydrated = true
   state = readStorage()
+  hookStorage()
+}
+
+// Синхронізація вкладок одного браузера (напрямок C): подія
+// storage спрацьовує лише в ІНШИХ вкладках — там перечитуємо стан.
+let storageHooked = false
+function hookStorage(): void {
+  if (storageHooked || typeof window === 'undefined') return
+  storageHooked = true
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORAGE_KEY && e.key !== WORDS_KEY) return
+    if (e.key === STORAGE_KEY) state = readStorage()
+    emit()
+  })
+}
+
+/** Стан для резервної копії: версія схеми + сам стан. */
+export function exportGamifyState(): Record<string, unknown> {
+  if (!hydrated) hydrate()
+  return { v: GAMIFY_VERSION, ...state }
+}
+
+/** Імпорт стану з резервної копії: валідація → заміна → запис. */
+export function importGamifyState(data: unknown): boolean {
+  if (!isRec(data)) return false
+  if (!hydrated) hydrate()
+  state = sanitizeGamifyState(data)
+  writeStorage(state)
+  justUnlocked = []
+  emit()
+  return true
 }
 
 /** Реактивний стан гейміфікації для компонентів. */

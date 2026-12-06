@@ -16,15 +16,26 @@
 
 import { ALL_WORDS } from './deutsch-data'
 import { VERBS } from './deutsch-grammar'
+import type { Bi } from './i18n'
 import { BOOKS_LIST } from './deutsch-books-data'
 
 export type GlossEntry = { uk: string; ru: string }
 
 export type BookPara = { de: string; uk: string; ru: string }
 
+/** Питання на розуміння до розділу (напрямок D: книжки B1) */
+export type BookQ = {
+  q: Bi
+  options: Bi[]
+  /** індекс правильної відповіді в options */
+  answer: number
+}
+
 export type BookChapter = {
   title: { uk: string; ru: string }
   paragraphs: BookPara[]
+  /** по три питання на розуміння до розділів книжок B1 */
+  quiz?: BookQ[]
 }
 
 export type Book = {

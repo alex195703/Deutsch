@@ -4,17 +4,19 @@
 // ВКЛАДКА «ПРОГРЕС» — гейміфікація тренажера:
 //   • картка рангу (поточний рівень володіння: A1.1 … B1.3) + XP
 //   • статистика: серія днів, слова, точність, розділи
+//   • резервна копія: експорт/імпорт прогресу у файл JSON
 //   • траєкторія навчання: теми A1 → A2 → B1 з освоєністю
 //   • досягнення (відкриті/закриті) і тости про нові нагороди
 // Стан — у gamify.ts (localStorage), мова — лише в адресі.
 // ============================================================
 
+import { useRef, useState } from 'react'
 import { useL, useBi } from '@/lib/i18n'
 import { TOPICS, TOTAL_WORDS, wordKey, type Topic } from '@/lib/deutsch-data'
-import { type ProgressMap, Bar, LevelBadge } from '@/lib/trainer'
+import { sanitizeProgressMap, type ProgressMap, Bar, LevelBadge } from '@/lib/trainer'
 import {
-  ACHIEVEMENTS, XP, TOPIC_DONE,
-  useGamify, type Achievement,
+  ACHIEVEMENTS, XP, TOPIC_DONE, todayStr,
+  useGamify, exportGamifyState, importGamifyState, type Achievement,
 } from '@/lib/gamify'
 
 // ---------- допоміжне ----------
@@ -35,7 +37,7 @@ function fmtDate(iso: string): string {
 
 // ---------- ВКЛАДКА ----------
 
-export function ProgressTab({ map }: { map: ProgressMap }) {
+export function ProgressTab({ map, importMap }: { map: ProgressMap; importMap: (m: ProgressMap) => void }) {
   const L = useL()
   const B = useBi()
   const { s, snap, rank, next, justUnlocked } = useGamify()
@@ -104,6 +106,9 @@ export function ProgressTab({ map }: { map: ProgressMap }) {
           </div>
         ))}
       </section>
+
+      {/* Резервна копія (напрямок C) */}
+      <BackupCard importMap={importMap} />
 
       {/* Траєкторія навчання */}
       <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -189,6 +194,130 @@ export function ProgressTab({ map }: { map: ProgressMap }) {
 
       {justUnlocked.length > 0 && <AchievementToast />}
     </div>
+  )
+}
+
+// ---------- РЕЗЕРВНА КОПІЯ (напрямок C, дефект H7) ----------
+
+const EXAM_HISTORY_KEY = 'deutsch-exam-history-v1'
+
+function readStoreData(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+/** Валідація історії спроб екзамену з файлу резервної копії. */
+function sanitizeExamHistory(data: unknown): unknown[] {
+  if (!Array.isArray(data)) return []
+  const out: unknown[] = []
+  for (const a of data) {
+    if (typeof a !== 'object' || a === null) continue
+    const r = a as Record<string, unknown>
+    const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x)
+    if (r.level !== 'A1' && r.level !== 'A2' && r.level !== 'B1') continue
+    if (typeof r.date !== 'string' || !num(r.score) || !num(r.total) || !num(r.pct) || typeof r.passed !== 'boolean') continue
+    if (typeof r.parts !== 'object' || r.parts === null) continue
+    out.push(a)
+  }
+  return out.slice(0, 20)
+}
+
+function BackupCard({ importMap }: { importMap: (m: ProgressMap) => void }) {
+  const L = useL()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const doExport = () => {
+    try {
+      const payload = {
+        app: 'deutsch-trainer',
+        exportedAt: new Date().toISOString(),
+        words: readStoreData('deutsch-progress-v1'),
+        gamify: exportGamifyState(),
+        examHistory: readStoreData(EXAM_HISTORY_KEY),
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `deutsch-progress-${todayStr()}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      setMsg({ ok: true, text: L('Файл збережено — сховіть його в надійне місце.', 'Файл сохранён — уберите его в надёжное место.') })
+    } catch {
+      setMsg({ ok: false, text: L('Не вдалося створити файл.', 'Не удалось создать файл.') })
+    }
+  }
+
+  const onFile = async (file: File) => {
+    const confirmed = window.confirm(
+      L('Імпорт замінить поточний прогрес даними з файлу. Продовжити?', 'Импорт заменит текущий прогресс данными из файла. Продолжить?'),
+    )
+    if (!confirmed) return
+    try {
+      const data: unknown = JSON.parse(await file.text())
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) throw new Error('bad')
+      const rec = data as Record<string, unknown>
+      const words = sanitizeProgressMap(rec.words)
+      const gamifyOk = importGamifyState(rec.gamify)
+      if (!gamifyOk && rec.words == null) {
+        setMsg({ ok: false, text: L('Файл не розпізнано: це не схоже на резервну копію Дойчтренажера.', 'Файл не распознан: это не похоже на резервную копию Дойчтренажера.') })
+        return
+      }
+      importMap(words)
+      try {
+        localStorage.setItem(EXAM_HISTORY_KEY, JSON.stringify(sanitizeExamHistory(rec.examHistory)))
+      } catch { /* приватний режим */ }
+      setMsg({ ok: true, text: L('Прогрес відновлено з резервної копії.', 'Прогресс восстановлен из резервной копии.') })
+    } catch {
+      setMsg({ ok: false, text: L('Не вдалося прочитати файл (потрібен JSON).', 'Не удалось прочитать файл (нужен JSON).') })
+    }
+  }
+
+  return (
+    <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <h3 className="text-lg font-black tracking-tight text-zinc-900">
+        💾 {L('Резервна копія', 'Резервная копия')}
+      </h3>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+        {L(
+          'Збережіть увесь прогрес — слова, XP, досягнення та історію екзаменів — у файл JSON, щоб перенести його на інший пристрій або в інший браузер. Імпорт замінює поточний прогрес даними з файлу.',
+          'Сохраните весь прогресс — слова, XP, достижения и историю экзаменов — в файл JSON, чтобы перенести его на другое устройство или в другой браузер. Импорт заменяет текущий прогресс данными из файла.',
+        )}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={doExport}
+          className="rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-zinc-700"
+        >
+          ⬇ {L('Експорт', 'Экспорт')}
+        </button>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="rounded-xl border border-zinc-300 bg-white px-5 py-2.5 text-sm font-bold text-zinc-700 transition-colors hover:bg-zinc-100"
+        >
+          ⬆ {L('Імпорт', 'Импорт')}
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) void onFile(f)
+            e.target.value = ''
+          }}
+        />
+      </div>
+      {msg && <p className={`mt-2 text-xs font-semibold ${msg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{msg.text}</p>}
+    </section>
   )
 }
 

@@ -14,7 +14,7 @@ import {
 } from '@/lib/deutsch-data'
 import { PRONOUNS, VERBS, type Verb } from '@/lib/deutsch-grammar'
 import { ArtChip, LevelChips, SpeakBtn, useTr, type LevelFilter, type ProgressMap, shuffle } from '@/lib/trainer'
-import { gAnswer, type Kind } from '@/lib/gamify'
+import { type Kind } from '@/lib/gamify'
 
 type RecordFn = (key: string, ok: boolean, kind: Kind) => void
 
@@ -555,7 +555,7 @@ function buildVerbRound(n = 8, kind: VKind = 'praesens'): VQ[] {
     })
 }
 
-export function VerbsTab() {
+export function VerbsTab({ record }: { record: RecordFn }) {
   const L = useL()
   const T = useTr()
   const [mode, setMode] = useState<'drill' | 'table'>('drill')
@@ -698,7 +698,8 @@ export function VerbsTab() {
                       onClick={() => {
                         if (chosen !== null) return
                         setChosen(opt)
-                        gAnswer(isCorrect, 'verb') // XP/досягнення дієслівних тренувань
+                        // M8: дієслівні відповіді пишуться у прогрес; gAnswer усередині record
+                        record(`verb:${q.verb.inf}:${q.pi}`, isCorrect, 'verb')
                         if (isCorrect) setScore((s) => s + 1)
                         else
                           setMistakes((m) => [

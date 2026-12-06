@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLang, useL } from './i18n'
 import { ART_STYLE, type Word } from './deutsch-data'
-import { gAnswer, gLearnWord, gReset, type Kind } from './gamify'
+import { gAnswer, gLearnWord, gReset, sanitizeWordsStore, type Kind } from './gamify'
 
 // ---------- ПРОГРЕС ----------
 
@@ -21,10 +21,25 @@ export type ProgressMap = Record<string, Stat>
 
 const STORAGE_KEY = 'deutsch-progress-v1'
 
+/** Версія схеми — пишеться в запис (напрямок C, дефект H7) */
+export const PROGRESS_VERSION = 2
+
+/**
+ * Валідація сховища слів при читанні: пошкоджені записи
+ * відкидаються по одному, коректні зберігаються. Приймає і
+ * старий формат (просто map), і версійований ({ v: 2, map }).
+ * Чиста функція — імпортується тестами і імпортом резервної
+ * копії (sanitizer живе в gamify.ts, щоб не робити цикл).
+ */
+export function sanitizeProgressMap(data: unknown): ProgressMap {
+  return sanitizeWordsStore(data) as ProgressMap
+}
+
 function readStorage(): ProgressMap {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as ProgressMap) : {}
+    if (!raw) return {}
+    return sanitizeProgressMap(JSON.parse(raw))
   } catch {
     return {}
   }
@@ -32,7 +47,7 @@ function readStorage(): ProgressMap {
 
 function writeStorage(map: ProgressMap): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: PROGRESS_VERSION, map }))
   } catch {
     /* приватний режим — прогрес лише на сеанс */
   }
@@ -46,6 +61,14 @@ export function useProgress() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage доступний лише на клієнті після монтування (SSR-гідратація)
     setMap(readStorage())
     setReady(true)
+    // Синхронізація вкладок одного браузера (напрямок C): подія
+    // storage спрацьовує лише в ІНШИХ вкладках
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return
+      setMap(readStorage())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   const record = useCallback((key: string, ok: boolean, kind: Kind = 'quiz') => {
@@ -80,7 +103,13 @@ export function useProgress() {
 
   const learnedCount = Object.values(map).filter((s) => s.l).length
 
-  return { map, ready, record, setLearned, resetAll, learnedCount }
+  /** Імпорт прогресу з резервної копії: заміна всієї карти слів. */
+  const importMap = useCallback((next: ProgressMap) => {
+    setMap(next)
+    writeStorage(next)
+  }, [])
+
+  return { map, ready, record, setLearned, resetAll, learnedCount, importMap }
 }
 
 // ---------- ОЗВУЧКА ----------

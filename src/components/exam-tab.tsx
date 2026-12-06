@@ -6,14 +6,23 @@
 // підсумок з розбором помилок і розбивкою за частинами.
 // Стиль узгоджений з вікториною (drills.tsx): одне питання на
 // екрані, миттєвий фідбек, озвучка німецьких форм.
+// Напрямок B «Чесний екзамен»:
+//  · XP і досягнення за ВСІ 25 питань (gAnswer), прогрес слів —
+//    як і раніше, лише за питання зі словником (record);
+//  · історія останніх 20 спроб — localStorage
+//    (deutsch-exam-history-v1) із датою, балом і розбивкою;
+//  · стан незавершеного екзамену живе в sessionStorage
+//    (deutsch-exam-session-v1) і переживає перемикання вкладки
+//    й перезавантаження (M4);
+//  · таймер рахує за різницею часових міток, а не тиками (L10).
 // ============================================================
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBi, useL, useLang } from '@/lib/i18n'
 import { buildExam, EXAM_MINUTES, PART_META, type ExamLevel, type ExamPaper, type ExamQ } from '@/lib/deutsch-exam'
 import { Bar, SpeakBtn, speak, useTr } from '@/lib/trainer'
 import { wordKey } from '@/lib/deutsch-data'
-import type { Kind } from '@/lib/gamify'
+import { gAnswer, type Kind } from '@/lib/gamify'
 
 type RecordFn = (key: string, ok: boolean, kind: Kind) => void
 type Phase = 'start' | 'run' | 'done'
@@ -24,6 +33,92 @@ type Mistake = {
   answer: string
   tr?: string
   deSpeak?: string
+}
+
+// ---------- Історія спроб (напрямок B) ----------
+
+const HISTORY_KEY = 'deutsch-exam-history-v1'
+
+export type ExamAttempt = {
+  date: string // 'YYYY-MM-DD HH:mm' — локальний час завершення
+  level: ExamLevel
+  score: number
+  total: number
+  pct: number
+  passed: boolean
+  seconds: number // скільки часу пішло
+  parts: Record<1 | 2 | 3 | 4 | 5, { ok: number; n: number }>
+}
+
+function loadHistory(): ExamAttempt[] {
+  try {
+    if (typeof window === 'undefined') return []
+    const raw = localStorage.getItem(HISTORY_KEY)
+    if (!raw) return []
+    const arr = JSON.parse(raw) as ExamAttempt[]
+    return Array.isArray(arr) ? arr.slice(0, 20) : []
+  } catch {
+    return []
+  }
+}
+
+function saveAttempt(a: ExamAttempt): void {
+  try {
+    const next = [a, ...loadHistory()].slice(0, 20)
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+  } catch {
+    /* приватний режим — історія лише на сеанс */
+  }
+}
+
+function fmtDate(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+// ---------- Сесія екзамену: M4 + L10 ----------
+
+const SESSION_KEY = 'deutsch-exam-session-v1'
+
+type SavedSession = {
+  paper: ExamPaper
+  level: ExamLevel
+  idx: number
+  score: number
+  answers: boolean[]
+  mistakes: Mistake[]
+  startedAt: number // часову мітку старту, не «секунди, що цокають»
+}
+
+function secondsFrom(startedAt: number): number {
+  return Math.max(0, Math.round(EXAM_MINUTES * 60 - (Date.now() - startedAt) / 1000))
+}
+
+function loadSession(): SavedSession | null {
+  try {
+    if (typeof window === 'undefined') return null
+    const raw = sessionStorage.getItem(SESSION_KEY)
+    if (!raw) return null
+    const s = JSON.parse(raw) as SavedSession
+    if (!s?.paper?.questions?.length) return null
+    // час вийшов, поки вкладки не було — не відновлюємо
+    if (secondsFrom(s.startedAt) <= 0) {
+      sessionStorage.removeItem(SESSION_KEY)
+      return null
+    }
+    return s
+  } catch {
+    return null
+  }
+}
+
+function saveSession(s: SavedSession | null): void {
+  try {
+    if (!s) sessionStorage.removeItem(SESSION_KEY)
+    else sessionStorage.setItem(SESSION_KEY, JSON.stringify(s))
+  } catch {
+    /* приватний режим — стан лише на сеанс */
+  }
 }
 
 const LEVEL_DOTS: Record<ExamLevel, string> = { A1: '🟢', A2: '🔵', B1: '🟣' }
@@ -49,21 +144,44 @@ export function ExamTab({ record }: { record: RecordFn }) {
   const [secondsLeft, setSecondsLeft] = useState(EXAM_MINUTES * 60)
   const [canSpeak, setCanSpeak] = useState(true)
   const [showTr, setShowTr] = useState(false)
+  const [history, setHistory] = useState<ExamAttempt[]>([])
   // «Завершити» вимагає підтвердження — випадковий клік не знищує спробу
   const [confirmFinish, setConfirmFinish] = useState(false)
+  const attemptSavedRef = useRef(false)
+  // часову мітку старту тримаємо в ref: інтервал читає свіже
+  // значення без перепідписки, а також у state для збереження
+  const startedAtRef = useRef<number>(Date.now())
+  const [startedAt, setStartedAt] = useState<number>(Date.now())
 
-  //SpeechSynthesis є лише в браузері (SSR-гідратація)
+  //SpeechSynthesis і сесія/історія — лише в браузері (SSR-гідратація)
+  /* eslint-disable react-hooks/set-state-in-effect -- localStorage доступний лише після монтування (SSR-гідратація) */
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- перевірка API можливa лише після монтування
     setCanSpeak(typeof window !== 'undefined' && !!window.speechSynthesis)
+    setHistory(loadHistory())
+    // M4: вкладку перемкнули — екзамен живе в sessionStorage
+    const s = loadSession()
+    if (s) {
+      startedAtRef.current = s.startedAt
+      setStartedAt(s.startedAt)
+      setPaper(s.paper)
+      setLevel(s.level)
+      setIdx(s.idx)
+      setScore(s.score)
+      setAnswers(s.answers)
+      setMistakes(s.mistakes)
+      setSecondsLeft(secondsFrom(s.startedAt))
+      setPhase('run')
+    }
   }, [])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
-  // Таймер: цокає лише під час екзамену
+  // Таймер (L10): секунди виводяться з часової мітки старту,
+  // тому фонові вкладки й гальма інтервалу не накопичують дрейф
   useEffect(() => {
     if (phase !== 'run') return
-    const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000)
-    return () => clearInterval(t)
-  }, [phase])
+    const id = setInterval(() => setSecondsLeft(secondsFrom(startedAtRef.current)), 1000)
+    return () => clearInterval(id)
+  }, [phase, startedAt])
 
   const start = useCallback(
     (lv: ExamLevel) => {
@@ -74,9 +192,12 @@ export function ExamTab({ record }: { record: RecordFn }) {
       setScore(0)
       setAnswers([])
       setMistakes([])
+      startedAtRef.current = Date.now()
+      setStartedAt(startedAtRef.current)
       setSecondsLeft(EXAM_MINUTES * 60)
       setShowTr(false)
       setConfirmFinish(false)
+      attemptSavedRef.current = false
       setPhase('run')
     },
     [T, B],
@@ -88,6 +209,43 @@ export function ExamTab({ record }: { record: RecordFn }) {
   const outOfRange = !!paper && idx >= paper.questions.length
   const showResults = phase === 'done' || timedOut || outOfRange
 
+  // Прогрес сесії: кожен крок екзамену пишеться в sessionStorage
+  useEffect(() => {
+    if (phase !== 'run' || !paper) return
+    if (timedOut || outOfRange) {
+      saveSession(null)
+      return
+    }
+    saveSession({ paper, level, idx, score, answers, mistakes, startedAt })
+  }, [phase, paper, level, idx, score, answers, mistakes, startedAt, timedOut, outOfRange])
+
+  // Результат спроби — в історію (останні 20), один раз на спробу
+  useEffect(() => {
+    if (!showResults || !paper || attemptSavedRef.current) return
+    attemptSavedRef.current = true
+    const parts: ExamAttempt['parts'] = {
+      1: { ok: 0, n: 0 }, 2: { ok: 0, n: 0 }, 3: { ok: 0, n: 0 }, 4: { ok: 0, n: 0 }, 5: { ok: 0, n: 0 },
+    }
+    paper.questions.forEach((q, i) => {
+      parts[q.part].n++
+      if (answers[i]) parts[q.part].ok++
+    })
+    const total = paper.questions.length
+    const pct = total > 0 ? Math.round((score / total) * 100) : 0
+    saveAttempt({
+      date: fmtDate(new Date()),
+      level,
+      score,
+      total,
+      pct,
+      passed: pct >= 60,
+      seconds: EXAM_MINUTES * 60 - secondsLeft,
+      parts,
+    })
+    saveSession(null)
+    setHistory(loadHistory())
+  }, [showResults, paper, score, answers, secondsLeft, level])
+
   if (phase === 'start') {
     return (
       <div className="rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
@@ -95,8 +253,8 @@ export function ExamTab({ record }: { record: RecordFn }) {
         <h2 className="mt-3 text-xl font-black text-zinc-900">{L('Симулятор екзамену', 'Симулятор экзамена')}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-600">
           {L(
-            'Повна модель іспиту за зразком Goethe-Zertifikat: 25 питань у пʼяти частинах, таймер 20 хвилин. Для складання треба 60 %. Кожна спроба — новий випадковий варіант.',
-            'Полная модель экзамена по образцу Goethe-Zertifikat: 25 вопросов в пяти частях, таймер 20 минут. Для сдачи нужно 60 %. Каждая попытка — новый случайный вариант.',
+            'Повна модель іспиту за зразком Goethe-Zertifikat: 25 питань у пʼяти частинах, таймер 20 хвилин. Для складання треба 60 %. Кожна спроба — новий випадковий варіант, а результати останніх 20 спроб зберігаються в браузері.',
+            'Полная модель экзамена по образцу Goethe-Zertifikat: 25 вопросов в пяти частях, таймер 20 минут. Для сдачи нужно 60 %. Каждая попытка — новый случайный вариант, а результаты последних 20 попыток сохраняются в браузере.',
           )}
         </p>
         <div className="mx-auto mt-5 max-w-md space-y-1.5 text-left">
@@ -138,6 +296,30 @@ export function ExamTab({ record }: { record: RecordFn }) {
         <p className="mt-3 text-xs text-zinc-400">
           {L('Питання лексики, артиклів і аудіювання пишуться у ваш прогрес слів.', 'Вопросы лексики, артиклей и аудирования пишутся в ваш прогресс слов.')}
         </p>
+
+        {history.length > 0 && (
+          <div className="mx-auto mt-6 max-w-md text-left">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-400">
+              {L('Останні спроби', 'Последние попытки')}
+            </p>
+            <div className="space-y-1.5">
+              {history.map((a, i) => (
+                <div key={i} className="rounded-xl bg-zinc-50 px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm">
+                    <span className="font-semibold text-zinc-700">
+                      {a.passed ? '✅' : '❌'} {a.level} · <span className="font-mono text-xs font-bold text-zinc-800">{a.score}/{a.total}</span> ({a.pct}%)
+                    </span>
+                    <span className="font-mono text-xs text-zinc-400">{a.date}</span>
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                    {PARTS.map((p) => `${a.parts[p].ok}/${a.parts[p].n}`).join(' · ')}
+                    {' · '}⏱ {fmt(a.seconds)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -173,6 +355,9 @@ export function ExamTab({ record }: { record: RecordFn }) {
                 : pct >= 60
                   ? L('Задовільно — іспит складено. Є над чим працювати.', 'Удовлетворительно — экзамен сдан. Есть над чем работать.')
                   : L('Не складено — повторіть теми і спробуйте ще раз.', 'Не сдано — повторите темы и попробуйте ещё раз.')}
+          </p>
+          <p className="mt-1 text-xs text-zinc-400">
+            {L('Спробу записано в історію екзаменів.', 'Попытка записана в историю экзаменов.')}
           </p>
 
           <div className="mx-auto mt-5 max-w-md space-y-1.5 text-left">
@@ -268,9 +453,20 @@ export function ExamTab({ record }: { record: RecordFn }) {
           deSpeak: q.part === 1 || q.part === 4 ? q.deAnswer : undefined,
         },
       ])
+    // XP/серії/досягнення — за всі 25 питань (напрямок B);
+    // прогрес слів — лише за питання зі словником
+    const kind: Kind = q.part === 2 && (q.recKind === 'article' || q.recKind === 'plural')
+      ? q.recKind
+      : q.part === 3
+        ? 'verb'
+        : q.part === 5
+          ? 'reading'
+          : 'quiz'
     if (q.wordRef && q.recKind) {
       const base = wordKey(q.wordRef.topicId, q.wordRef.word)
       record(q.recKind === 'plural' ? `${base}#pl` : base, ok, q.recKind)
+    } else {
+      gAnswer(ok, kind)
     }
   }
 

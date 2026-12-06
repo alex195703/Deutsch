@@ -5,15 +5,25 @@
 // таблицями, прикладами й озвучкою.
 // ============================================================
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useBi, useL } from '@/lib/i18n'
 import { GRAMMAR } from '@/lib/deutsch-grammar'
 import { SpeakBtn } from '@/lib/trainer'
+import { type Kind } from '@/lib/gamify'
+import { buildGrammarQuestions } from '@/lib/deutsch-drills'
+import { DrillRunner } from './drill-runner'
 
-export function GrammarTab() {
+export function GrammarTab({ record }: { record: (key: string, ok: boolean, kind: Kind) => void }) {
   const L = useL()
   const B = useBi()
+  const [mode, setMode] = useState<'list' | 'drill'>('list')
+  const [drillId, setDrillId] = useState<string | null>(null)
+  const [roundKey, setRoundKey] = useState(0)
   const [open, setOpen] = useState<Set<string>>(() => new Set([GRAMMAR[0].id]))
+
+  // картки, для яких є мініпитання (напрямок D: 26 з таблицями)
+  const drillCards = useMemo(() => GRAMMAR.filter((g) => buildGrammarQuestions(g.id).length > 0), [])
+  const drillQs = drillId ? buildGrammarQuestions(drillId) : []
 
   const toggle = (id: string) =>
     setOpen((prev) => {
@@ -25,6 +35,63 @@ export function GrammarTab() {
 
   return (
     <div className="space-y-3">
+      {/* режими: довідник / вправа (напрямок D) */}
+      <div className="flex gap-1.5">
+        {(
+          [
+            ['list', `📖 ${L('Довідник', 'Справочник')}`],
+            ['drill', `🎯 ${L('Вправа', 'Упражнение')}`],
+          ] as const
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              mode === m ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-100'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === 'drill' ? (
+        <div className="space-y-3">
+          <p className="mb-1 text-sm leading-relaxed text-zinc-600">
+            {L(
+              'По 3–5 мініпитань до кожної картки — з її власних таблиць. Обери картку і пройди питання.',
+              'По 3–5 мини-вопросов к каждой карточке — из её собственных таблиц. Выбери карточку и пройди вопросы.',
+            )}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {drillCards.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => {
+                  setDrillId(g.id)
+                  setRoundKey((k) => k + 1)
+                }}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  drillId === g.id ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-100'
+                }`}
+              >
+                {g.icon} {B(g.title)}
+              </button>
+            ))}
+          </div>
+          {drillId && drillQs.length > 0 && (
+            <DrillRunner
+              key={`${drillId}-${roundKey}`}
+              questions={drillQs}
+              kind="grammar"
+              record={record}
+              onAgain={() => setRoundKey((k) => k + 1)}
+            />
+          )}
+        </div>
+      ) : (
+        <>
       <p className="mb-1 text-sm leading-relaxed text-zinc-600">
         {L(
           'Стисла довідка A1: те, що найчастіше стане в пригоді. Розгорніть картку — усередині таблиці й приклади з озвучкою.',
@@ -110,6 +177,8 @@ export function GrammarTab() {
           </article>
         )
       })}
+        </>
+      )}
     </div>
   )
 }

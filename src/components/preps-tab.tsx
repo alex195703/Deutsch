@@ -12,6 +12,9 @@ import { useState } from 'react'
 import { useBi, useL } from '@/lib/i18n'
 import { PREP_GROUPS, type PrepCase } from '@/lib/deutsch-preps'
 import { SpeakBtn } from '@/lib/trainer'
+import { type Kind } from '@/lib/gamify'
+import { buildPrepRound, type DrillQ } from '@/lib/deutsch-drills'
+import { DrillRunner } from './drill-runner'
 
 /** Чип відмінка: колір + підпис */
 const CASE_CHIP: Record<PrepCase, { chip: string; label: string }> = {
@@ -38,9 +41,11 @@ const TONE_BG: Record<string, string> = {
   emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
 }
 
-export function PrepsTab() {
+export function PrepsTab({ record }: { record: (key: string, ok: boolean, kind: Kind) => void }) {
   const L = useL()
   const B = useBi()
+  const [mode, setMode] = useState<'list' | 'drill'>('list')
+  const [round, setRound] = useState<DrillQ[] | null>(null)
   const [open, setOpen] = useState<Set<string>>(() => new Set(['akk']))
 
   const toggle = (id: string) =>
@@ -53,6 +58,60 @@ export function PrepsTab() {
 
   return (
     <div className="space-y-3">
+      {/* режими: довідник / вправа (напрямок D) */}
+      <div className="flex gap-1.5">
+        {(
+          [
+            ['list', `📖 ${L('Довідник', 'Справочник')}`],
+            ['drill', `🎯 ${L('Вправа', 'Упражнение')}`],
+          ] as const
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => {
+              setMode(m)
+              if (m === 'drill') setRound(null)
+            }}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              mode === m ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-100'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === 'drill' ? (
+        round ? (
+          <DrillRunner
+            questions={round}
+            kind="prep"
+            record={record}
+            onAgain={() => setRound(buildPrepRound(10))}
+          />
+        ) : (
+          <div className="rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
+            <div className="text-5xl">🎯</div>
+            <h2 className="mt-3 text-xl font-black text-zinc-900">
+              {L('Вставити прийменник', 'Вставить предлог')}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-500">
+              {L(
+                '10 речень із пропуском: обери прийменник. Підказка — відмінок (чип) і переклад речення. Найчастіше плутають прийменники тієї ж групи.',
+                '10 предложений с пропуском: выбери предлог. Подсказка — падеж (чип) и перевод предложения. Чаще всего путают предлоги одной группы.',
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRound(buildPrepRound(10))}
+              className="mt-5 rounded-xl bg-zinc-900 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-zinc-700"
+            >
+              ▶ {L('Почати', 'Начать')}
+            </button>
+          </div>
+        )
+      ) : (
+        <>
       <p className="mb-1 text-sm leading-relaxed text-zinc-600">
         {L(
           'Прийменники зібрано групами за відмінком, який вони вимагають. Головне питання для групи Akk/Dat: КУДИ? → Akkusativ, ДЕ? → Dativ.',
@@ -131,6 +190,8 @@ export function PrepsTab() {
           </article>
         )
       })}
+        </>
+      )}
     </div>
   )
 }

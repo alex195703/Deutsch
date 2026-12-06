@@ -12,6 +12,9 @@ import { useState } from 'react'
 import { useBi, useL } from '@/lib/i18n'
 import { PRON_TABLES } from '@/lib/deutsch-pronouns'
 import { speak } from '@/lib/trainer'
+import { type Kind } from '@/lib/gamify'
+import { buildPronRound, type DrillQ } from '@/lib/deutsch-drills'
+import { DrillRunner } from './drill-runner'
 
 /** Кольори відмінків — спільна мова з розділом «Прийменники» */
 const CASE_COLOR: Record<string, string> = {
@@ -21,9 +24,11 @@ const CASE_COLOR: Record<string, string> = {
   Genitiv: 'text-amber-700',
 }
 
-export function PronounsTab() {
+export function PronounsTab({ record }: { record: (key: string, ok: boolean, kind: Kind) => void }) {
   const L = useL()
   const B = useBi()
+  const [mode, setMode] = useState<'table' | 'drill'>('table')
+  const [round, setRound] = useState<DrillQ[] | null>(null)
   const [open, setOpen] = useState<Set<string>>(() => new Set([PRON_TABLES[0].id]))
 
   const toggle = (id: string) =>
@@ -36,6 +41,60 @@ export function PronounsTab() {
 
   return (
     <div className="space-y-3">
+      {/* режими: довідник / вправа (напрямок D) */}
+      <div className="flex gap-1.5">
+        {(
+          [
+            ['table', `📋 ${L('Таблиці', 'Таблицы')}`],
+            ['drill', `🎯 ${L('Вправа', 'Упражнение')}`],
+          ] as const
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => {
+              setMode(m)
+              if (m === 'drill') setRound(null)
+            }}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              mode === m ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-100'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === 'drill' ? (
+        round ? (
+          <DrillRunner
+            questions={round}
+            kind="pron"
+            record={record}
+            onAgain={() => setRound(buildPronRound(10))}
+          />
+        ) : (
+          <div className="rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
+            <div className="text-5xl">🎯</div>
+            <h2 className="mt-3 text-xl font-black text-zinc-900">
+              {L('Вибрати форму займенника', 'Выбрать форму местоимения')}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-500">
+              {L(
+                '10 питань із 7 таблиць: особа → відмінок, присвійні в реченні, «хто → чий». Кожна відповідь — у прогресі (XP і статистика).',
+                '10 вопросов из 7 таблиц: лицо → падеж, притяжательные в предложении, «кто → чей». Каждый ответ — в прогрессе (XP и статистика).',
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRound(buildPronRound(10))}
+              className="mt-5 rounded-xl bg-zinc-900 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-zinc-700"
+            >
+              ▶ {L('Почати', 'Начать')}
+            </button>
+          </div>
+        )
+      ) : (
+        <>
       <p className="mb-1 text-sm leading-relaxed text-zinc-600">
         {L(
           'Займенники в чотирьох відмінках: хто? кого? кому? чий? Розгорніть таблицю і тапайте будь-яку форму — почуєте вимову.',
@@ -118,6 +177,8 @@ export function PronounsTab() {
           </article>
         )
       })}
+        </>
+      )}
     </div>
   )
 }

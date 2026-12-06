@@ -12,11 +12,12 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useBi, useL, useLang } from '@/lib/i18n'
 import { BOOKS, bookStats, lookupAt, tokenize, type Book, type Hit, type Tok } from '@/lib/deutsch-books'
 import { ArtChip, LevelBadge, SpeakBtn } from '@/lib/trainer'
-import { gChapter } from '@/lib/gamify'
+import { gChapter, type Kind } from '@/lib/gamify'
+import type { BookQ } from '@/lib/deutsch-books'
 
 type TapFn = (h: Hit) => void
 
-export function BooksTab() {
+export function BooksTab({ record }: { record: (key: string, ok: boolean, kind: Kind) => void }) {
   const L = useL()
   const B = useBi()
   const [openId, setOpenId] = useState<string | null>(null)
@@ -60,12 +61,16 @@ export function BooksTab() {
     )
   }
 
-  return <Reader key={book.id} book={book} onBack={() => setOpenId(null)} />
+  return <Reader key={book.id} book={book} onBack={() => setOpenId(null)} record={record} />
 }
 
 // ---------- ЧИТАННЯ ----------
 
-function Reader({ book, onBack }: { book: Book; onBack: () => void }) {
+function Reader({ book, onBack, record }: {
+  book: Book
+  onBack: () => void
+  record: (key: string, ok: boolean, kind: Kind) => void
+}) {
   const L = useL()
   const B = useBi()
   const lang = useLang()
@@ -80,9 +85,22 @@ function Reader({ book, onBack }: { book: Book; onBack: () => void }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [chIdx])
 
-  // Прочитаний розділ: XP + бонус за дочитану книжку (gamify.ts)
+  // Прочитаний розділ: XP нараховується, коли студент долистав
+  // розділ до кінця — за саме відкриття досвіду більше немає
+  // (M3, напрямок C). gChapter сам захищає від повторів.
   useEffect(() => {
-    gChapter(book.id, chIdx, book.chapters.length)
+    const markRead = () => {
+      const doc = document.documentElement
+      const atBottom = doc.scrollHeight - window.innerHeight - window.scrollY < 60
+      if (atBottom) gChapter(book.id, chIdx, book.chapters.length)
+    }
+    window.addEventListener('scroll', markRead, { passive: true })
+    // короткий розділ, що вміщається на екран цілком, — уже прочитано
+    const t = setTimeout(markRead, 400)
+    return () => {
+      window.removeEventListener('scroll', markRead)
+      clearTimeout(t)
+    }
   }, [book.id, chIdx, book.chapters.length])
 
   return (
@@ -154,6 +172,9 @@ function Reader({ book, onBack }: { book: Book; onBack: () => void }) {
         ))}
       </div>
 
+      {/* Питання на розуміння до розділу (книжки B1, напрямок D) */}
+      <ChapterQuiz key={chIdx} book={book} chIdx={chIdx} record={record} />
+
       {/* Внизу: попередній/наступний розділ */}
       <div className="mt-5 flex items-center justify-between gap-3">
         <button
@@ -187,6 +208,81 @@ function Reader({ book, onBack }: { book: Book; onBack: () => void }) {
 }
 
 /** Розмалювати абзац: клікабельні слова/фрази + звичайний текст */
+// ---------- ПЕРЕВІР СЕБЕ ----------
+
+/** Питання на розуміння до розділу: 3 питання, миттєва перевірка.
+ *  Відповіді пишуться у прогрес із kind 'reading' (record → gamify). */
+function ChapterQuiz({ book, chIdx, record }: {
+  book: Book
+  chIdx: number
+  record: (key: string, ok: boolean, kind: Kind) => void
+}) {
+  const L = useL()
+  const lang = useLang()
+  const quiz = book.chapters[chIdx]?.quiz as BookQ[] | undefined
+  const [answers, setAnswers] = useState<Record<number, number>>({})
+  if (!quiz?.length) return null
+  const correct = quiz.filter((q, qi) => answers[qi] === q.answer).length
+
+  return (
+    <section className="mt-5 rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <h4 className="text-base font-black tracking-tight text-zinc-900">
+        🧠 {L('Перевір себе', 'Проверь себя')}
+      </h4>
+      <p className="mt-0.5 text-xs font-semibold text-zinc-400">
+        {L('три питання на розуміння розділа', 'три вопроса на понимание главы')}
+      </p>
+      <div className="mt-4 space-y-5">
+        {quiz.map((q, qi) => {
+          const chosen = answers[qi]
+          return (
+            <div key={qi}>
+              <p className="text-sm font-bold leading-snug text-zinc-800">
+                {qi + 1}. {q.q[lang]}
+              </p>
+              <div className="mt-2 grid gap-1.5">
+                {q.options.map((o, oi) => {
+                  const state = chosen === undefined ? 'idle' : oi === q.answer ? 'ok' : chosen === oi ? 'bad' : 'dim'
+                  return (
+                    <button
+                      key={oi}
+                      type="button"
+                      disabled={chosen !== undefined}
+                      onClick={() => {
+                        if (answers[qi] !== undefined) return
+                        setAnswers((a) => ({ ...a, [qi]: oi }))
+                        record(`book:${book.id}:${chIdx}:q${qi}`, oi === q.answer, 'reading')
+                      }}
+                      className={`rounded-xl border-2 px-3.5 py-2 text-left text-sm font-semibold transition-colors ${
+                        state === 'idle'
+                          ? 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50'
+                          : state === 'ok'
+                            ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                            : state === 'bad'
+                              ? 'border-rose-400 bg-rose-50 text-rose-700'
+                              : 'border-zinc-200 bg-zinc-50 text-zinc-400 opacity-60'
+                      }`}
+                    >
+                      {o[lang]}
+                      {state === 'ok' && ' ✓'}
+                      {state === 'bad' && ' ✗'}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      {Object.keys(answers).length === quiz.length && (
+        <p className="mt-4 text-center text-sm font-black text-emerald-700">
+          ✓ {correct} / {quiz.length}
+        </p>
+      )}
+    </section>
+  )
+}
+
 function renderTokens(toks: Tok[], book: Book, onTap: TapFn): ReactNode[] {
   const out: ReactNode[] = []
   let i = 0

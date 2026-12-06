@@ -68,9 +68,12 @@ function CardsView({ items, done, setLearned, again }: {
 }) {
   const L = useL()
   const lang = useLang()
-  const [idx, setIdx] = useState(0)
+  // Черга карток (M5, напрямок C): «Повторити ще» повертає поточну
+  // картку в КІНЕЦЬ черги, «вивчено» прибирає її зовсім. Колода
+  // пройдена, коли черга спорожніла — усі картки позначені вивченими.
+  const [queue, setQueue] = useState<number[]>(() => items.map((_, i) => i))
   const [open, setOpen] = useState(false)
-  const item = items[idx]
+  const item = items[queue[0]]
   if (!item) {
     return (
       <div className="rounded-3xl border-2 border-zinc-800 bg-white p-8 text-center shadow-md">
@@ -92,12 +95,12 @@ function CardsView({ items, done, setLearned, again }: {
   const next = (learned: boolean) => {
     if (learned) setLearned(key, true)
     setOpen(false)
-    setIdx((i) => i + 1)
+    setQueue((q) => (learned ? q.slice(1) : [...q.slice(1), q[0]]))
   }
   return (
     <div>
       <p className="mb-2 text-center text-xs font-bold uppercase tracking-wide text-zinc-400">
-        {idx + 1} / {items.length} · ✓ {done}
+        {items.length - queue.length} / {items.length} · ✓ {done} · {L('залишилось', 'осталось')} {queue.length}
       </p>
       <button
         type="button"
