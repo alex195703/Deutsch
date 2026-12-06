@@ -1,10 +1,12 @@
 // ============================================================
 // ДАНІ: дієслова для тренажера відмінювання + шпаргалка
-// з граматики A1. Таблиці — звичайні рядки (де uk/ru різняться,
-// там «укр / рус» через слеш), пояснення — двомовні поля Bi.
+// з граматики A1. Таблиці — двомовна схема (напрямок E): клітинка
+// або заголовок — німецький рядок або поле Bi { uk, ru }; рядкових
+// елементів з кирилицею не лишилось. Пояснення — поля Bi.
 // ============================================================
 
 import type { Bi } from './i18n'
+import type { Ex } from './deutsch-data'
 
 // ---------- ДІЄСЛОВА ----------
 
@@ -224,7 +226,7 @@ export const VERBS: Verb[] = [
 
 // ---------- ГРАМАТИКА (шпаргалка) ----------
 
-export type GTable = { head: string[]; rows: string[][] }
+export type GTable = { head: (string | Bi)[]; rows: (string | Bi)[][] }
 
 export type GrammarCard = {
   id: string
@@ -233,7 +235,7 @@ export type GrammarCard = {
   intro?: Bi
   tables?: GTable[]
   lines?: Bi[]
-  examples?: { de: string; tr: string }[]
+  examples?: Ex[]
 }
 
 export const GRAMMAR: GrammarCard[] = [
@@ -247,15 +249,15 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Німецькою', 'Переклад'],
+        head: [{ uk: 'Німецькою', ru: 'По-немецки' }, { uk: 'Переклад', ru: 'Перевод' }],
         rows: [
-          ['ich', 'я'],
-          ['du', 'ти'],
-          ['er / sie / es', 'він / вона / воно'],
-          ['wir', 'ми'],
-          ['ihr', 'ви (група знайомих)'],
-          ['sie', 'вони'],
-          ['Sie', 'Ви (ввічливе звертання)'],
+          ['ich', { uk: 'я', ru: 'я' }],
+          ['du', { uk: 'ти', ru: 'ты' }],
+          ['er / sie / es', { uk: 'він / вона / воно', ru: 'он / она / оно' }],
+          ['wir', { uk: 'ми', ru: 'мы' }],
+          ['ihr', { uk: 'ви (група знайомих)', ru: 'вы (группа знакомых)' }],
+          ['sie', { uk: 'вони', ru: 'они' }],
+          ['Sie', { uk: 'Ви (ввічливе звертання)', ru: 'Вы (вежливое обращение)' }],
         ],
       },
     ],
@@ -270,7 +272,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['sein — бути / быть', ''],
+        head: [{ uk: 'sein — бути', ru: 'sein — быть' }, ''],
         rows: [
           ['ich', 'bin'],
           ['du', 'bist'],
@@ -281,7 +283,7 @@ export const GRAMMAR: GrammarCard[] = [
         ],
       },
       {
-        head: ['haben — мати / иметь', ''],
+        head: [{ uk: 'haben — мати', ru: 'haben — иметь' }, ''],
         rows: [
           ['ich', 'habe'],
           ['du', 'hast'],
@@ -293,8 +295,8 @@ export const GRAMMAR: GrammarCard[] = [
       },
     ],
     examples: [
-      { de: 'Ich bin Student.', tr: 'Я студент.' },
-      { de: 'Wir haben Zeit.', tr: 'У нас є час. / У нас есть время.' },
+      { de: 'Ich bin Student.', uk: 'Я студент.', ru: 'Я студент.' },
+      { de: 'Wir haben Zeit.', uk: 'У нас є час.', ru: 'У нас есть время.' },
     ],
   },
   {
@@ -307,7 +309,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Особа', 'Закінчення', 'machen'],
+        head: [{ uk: 'Особа', ru: 'Лицо' }, { uk: 'Закінчення', ru: 'Окончание' }, 'machen'],
         rows: [
           ['ich', '-e', 'mache'],
           ['du', '-st', 'machst'],
@@ -339,12 +341,12 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Рід', 'Артикль', 'Приклад'],
+        head: [{ uk: 'Рід', ru: 'Род' }, { uk: 'Артикль', ru: 'Артикль' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
-          ['чоловічий / мужской', 'der', 'der Mann'],
-          ['жіночий / женский', 'die', 'die Frau'],
-          ['середній / средний', 'das', 'das Kind'],
-          ['множина / множественное число', 'die', 'die Männer'],
+          [{ uk: 'чоловічий', ru: 'мужской' }, 'der', 'der Mann'],
+          [{ uk: 'жіночий', ru: 'женский' }, 'die', 'die Frau'],
+          [{ uk: 'середній', ru: 'средний' }, 'das', 'das Kind'],
+          [{ uk: 'множина', ru: 'множественное число' }, 'die', 'die Männer'],
         ],
       },
     ],
@@ -369,18 +371,18 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Рід / Род', 'Nominativ', 'Akkusativ'],
+        head: [{ uk: 'Рід', ru: 'Род' }, 'Nominativ', 'Akkusativ'],
         rows: [
-          ['чоловічий / мужской', 'der / ein', 'den / einen'],
-          ['жіночий / женский', 'die / eine', 'die / eine'],
-          ['середній / средний', 'das / ein', 'das / ein'],
-          ['множина / множественное число', 'die', 'die'],
+          [{ uk: 'чоловічий', ru: 'мужской' }, 'der / ein', 'den / einen'],
+          [{ uk: 'жіночий', ru: 'женский' }, 'die / eine', 'die / eine'],
+          [{ uk: 'середній', ru: 'средний' }, 'das / ein', 'das / ein'],
+          [{ uk: 'множина', ru: 'множественное число' }, 'die', 'die'],
         ],
       },
     ],
     examples: [
-      { de: 'Ich sehe den Mann.', tr: 'Я бачу чоловіка. / Я вижу мужчину.' },
-      { de: 'Ich lese ein Buch.', tr: 'Я читаю книгу.' },
+      { de: 'Ich sehe den Mann.', uk: 'Я бачу чоловіка.', ru: 'Я вижу мужчину.' },
+      { de: 'Ich lese ein Buch.', uk: 'Я читаю книгу.', ru: 'Я читаю книгу.' },
     ],
     lines: [
       {
@@ -399,18 +401,18 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Рід / Род', 'Nominativ', 'Dativ'],
+        head: [{ uk: 'Рід', ru: 'Род' }, 'Nominativ', 'Dativ'],
         rows: [
-          ['чоловічий / мужской', 'der / ein', 'dem / einem'],
-          ['жіночий / женский', 'die / eine', 'der / einer'],
-          ['середній / средний', 'das / ein', 'dem / einem'],
-          ['множина / множественное число', 'die', 'den (+ -n)'],
+          [{ uk: 'чоловічий', ru: 'мужской' }, 'der / ein', 'dem / einem'],
+          [{ uk: 'жіночий', ru: 'женский' }, 'die / eine', 'der / einer'],
+          [{ uk: 'середній', ru: 'средний' }, 'das / ein', 'dem / einem'],
+          [{ uk: 'множина', ru: 'множественное число' }, 'die', 'den (+ -n)'],
         ],
       },
     ],
     examples: [
-      { de: 'Ich fahre mit dem Bus.', tr: 'Їду автобусом. / Еду на автобусе.' },
-      { de: 'Sie wohnt bei den Eltern.', tr: 'Вона живе в батьків. / Она живёт у родителей.' },
+      { de: 'Ich fahre mit dem Bus.', uk: 'Їду автобусом.', ru: 'Еду на автобусе.' },
+      { de: 'Sie wohnt bei den Eltern.', uk: 'Вона живе в батьків.', ru: 'Она живёт у родителей.' },
     ],
     lines: [
       {
@@ -429,19 +431,19 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Форми kein', 'Приклад'],
+        head: [{ uk: 'Форми kein', ru: 'Формы kein' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
           ['der → kein', 'Das ist kein Hund.'],
           ['die → keine', 'Ich habe keine Zeit.'],
           ['das → kein', 'Das ist kein Problem.'],
-          ['множина / множественное число → keine', 'Wir haben keine Fragen.'],
+          [{ uk: 'множина → keine', ru: 'множественное число → keine' }, 'Wir haben keine Fragen.'],
         ],
       },
     ],
     examples: [
-      { de: 'Ich habe kein Auto.', tr: 'У мене немає машини. / У меня нет машины.' },
-      { de: 'Er kommt nicht.', tr: 'Він не приходить. / Он не приходит.' },
-      { de: 'Das Auto ist nicht neu.', tr: 'Автомобіль не новий. / Машина не новая.' },
+      { de: 'Ich habe kein Auto.', uk: 'У мене немає машини.', ru: 'У меня нет машины.' },
+      { de: 'Er kommt nicht.', uk: 'Він не приходить.', ru: 'Он не приходит.' },
+      { de: 'Das Auto ist nicht neu.', uk: 'Автомобіль не новий.', ru: 'Машина не новая.' },
     ],
   },
   {
@@ -471,7 +473,7 @@ export const GRAMMAR: GrammarCard[] = [
       },
     ],
     examples: [
-      { de: 'Wann beginnt der Kurs?', tr: 'Коли починається курс? / Когда начинается курс?' },
+      { de: 'Wann beginnt der Kurs?', uk: 'Коли починається курс?', ru: 'Когда начинается курс?' },
     ],
   },
   {
@@ -484,7 +486,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Особа', 'können (могти / мочь)', 'müssen (мусити / должен)', 'wollen (хотіти / хотеть)', 'möchten (хотів би / хотел бы)'],
+        head: [{ uk: 'Особа', ru: 'Лицо' }, { uk: 'können (могти)', ru: 'können (мочь)' }, { uk: 'müssen (мусити)', ru: 'müssen (должен)' }, { uk: 'wollen (хотіти)', ru: 'wollen (хотеть)' }, { uk: 'möchten (хотів би)', ru: 'möchten (хотел би)' }],
         rows: [
           ['ich', 'kann', 'muss', 'will', 'möchte'],
           ['du', 'kannst', 'musst', 'willst', 'möchtest'],
@@ -496,8 +498,8 @@ export const GRAMMAR: GrammarCard[] = [
       },
     ],
     examples: [
-      { de: 'Ich kann gut kochen.', tr: 'Я вмію добре готувати. / Я умею хорошо готовить.' },
-      { de: 'Du musst heute arbeiten.', tr: 'Ти сьогодні мусиш працювати. / Ты сегодня должен работать.' },
+      { de: 'Ich kann gut kochen.', uk: 'Я вмію добре готувати.', ru: 'Я умею хорошо готовить.' },
+      { de: 'Du musst heute arbeiten.', uk: 'Ти сьогодні мусиш працювати.', ru: 'Ты сегодня должен работать.' },
     ],
     lines: [
       {
@@ -516,17 +518,17 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Тип', 'Приклад'],
+        head: [{ uk: 'Тип', ru: 'Тип' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
           ['-e', 'der Tisch → die Tische'],
-          ['-er (+ умлаут)', 'das Kind → die Kinder'],
+          [{ uk: '-er (+ умлаут)', ru: '-er (+ умлаут)' }, 'das Kind → die Kinder'],
           ['-n / -en', 'die Frau → die Frauen'],
-          ['-s (іноземні слова / иностранные слова)', 'das Auto → die Autos'],
-          ['без зміни / без изменения', 'der Lehrer → die Lehrer'],
+          [{ uk: '-s (іноземні слова)', ru: '-s (иностранные слова)' }, 'das Auto → die Autos'],
+          [{ uk: 'без зміни', ru: 'без изменения' }, 'der Lehrer → die Lehrer'],
         ],
       },
     ],
-    examples: [{ de: 'die Kinder spielen', tr: 'діти граються / дети играют' }],
+    examples: [{ de: 'die Kinder spielen', uk: 'діти граються', ru: 'дети играют' }],
   },
   {
     id: 'zahlen',
@@ -572,20 +574,20 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Форма', 'Приклад'],
+        head: [{ uk: 'Форма', ru: 'Форма' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
-          ['слабкі дієслова', 'ge- + основа + -t: machen → gemacht'],
-          ['сильні дієслова', 'ge- + (змінена) основа + -en: sprechen → gesprochen'],
-          ['на -ieren (без ge-)', 'studieren → studiert'],
-          ['з sein (рух/зміна)', 'gehen → gegangen, aufstehen → aufgestanden'],
+          [{ uk: 'слабкі дієслова', ru: 'слабкие глаголы' }, { uk: 'ge- + основа + -t: machen → gemacht', ru: 'ge- + основа + -t: machen → gemacht' }],
+          [{ uk: 'сильні дієслова', ru: 'сильные глаголы' }, { uk: 'ge- + (змінена) основа + -en: sprechen → gesprochen', ru: 'ge- + (изменённая) основа + -en: sprechen → gesprochen' }],
+          [{ uk: 'на -ieren (без ge-)', ru: 'на -ieren (без ge-)' }, 'studieren → studiert'],
+          [{ uk: 'з sein (рух/зміна)', ru: 'с sein (движение/изменение)' }, 'gehen → gegangen, aufstehen → aufgestanden'],
         ],
       },
       {
-        head: ['Речення', 'Переклад'],
+        head: [{ uk: 'Речення', ru: 'Предложение' }, { uk: 'Переклад', ru: 'Перевод' }],
         rows: [
-          ['Ich habe Deutsch gelernt.', 'Я вчив німецьку. / Я учил немецкий.'],
-          ['Wir sind nach Berlin gefahren.', 'Ми їздили до Берліна. / Мы ездили в Берлин.'],
-          ['Hast du das gesehen?', 'Ти це бачив? / Ты это видел?'],
+          ['Ich habe Deutsch gelernt.', { uk: 'Я вчив німецьку.', ru: 'Я учил немецкий.' }],
+          ['Wir sind nach Berlin gefahren.', { uk: 'Ми їздили до Берліна.', ru: 'Мы ездили в Берлин.' }],
+          ['Hast du das gesehen?', { uk: 'Ти це бачив?', ru: 'Ты это видел?' }],
         ],
       },
     ],
@@ -604,16 +606,16 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Інфінітив', 'er-форма', 'Значення'],
+        head: [{ uk: 'Інфінітив', ru: 'Инфинитив' }, { uk: 'er-форма', ru: 'er-форма' }, { uk: 'Значення', ru: 'Значение' }],
         rows: [
-          ['sein →', 'war', 'був / был'],
-          ['haben →', 'hatte', 'мав / имел'],
-          ['es geben →', 'es gab', 'було (існувало) / было'],
-          ['können →', 'konnte', 'міг / мог'],
-          ['müssen →', 'musste', 'мусив / должен'],
-          ['wollen →', 'wollte', 'хотів / хотел'],
-          ['machen →', 'machte', 'робив / делал'],
-          ['sprechen →', 'sprach', 'говорив / говорил'],
+          ['sein →', 'war', { uk: 'був', ru: 'был' }],
+          ['haben →', 'hatte', { uk: 'мав', ru: 'имел' }],
+          ['es geben →', 'es gab', { uk: 'було (існувало)', ru: 'было' }],
+          ['können →', 'konnte', { uk: 'міг', ru: 'мог' }],
+          ['müssen →', 'musste', { uk: 'мусив', ru: 'должен' }],
+          ['wollen →', 'wollte', { uk: 'хотів', ru: 'хотел' }],
+          ['machen →', 'machte', { uk: 'робив', ru: 'делал' }],
+          ['sprechen →', 'sprach', { uk: 'говорив', ru: 'говорил' }],
         ],
       },
     ],
@@ -632,16 +634,16 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Рід', 'Nominativ', 'Dativ'],
+        head: [{ uk: 'Рід', ru: 'Род' }, 'Nominativ', 'Dativ'],
         rows: [
-          ['чоловічий', 'der Mann', 'dem Mann'],
-          ['жіночий', 'die Frau', 'der Frau'],
-          ['середній', 'das Kind', 'dem Kind'],
-          ['множина', 'die Leute', 'den Leuten'],
+          [{ uk: 'чоловічий', ru: 'мужской' }, 'der Mann', 'dem Mann'],
+          [{ uk: 'жіночий', ru: 'женский' }, 'die Frau', 'der Frau'],
+          [{ uk: 'середній', ru: 'средний' }, 'das Kind', 'dem Kind'],
+          [{ uk: 'множина', ru: 'множественное число' }, 'die Leute', 'den Leuten'],
         ],
       },
       {
-        head: ['Займенники', 'Dativ'],
+        head: [{ uk: 'Займенники', ru: 'Местоимения' }, 'Dativ'],
         rows: [
           ['ich →', 'mir'],
           ['du →', 'dir'],
@@ -668,18 +670,18 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Питання', 'Відмінок', 'Приклад'],
+        head: [{ uk: 'Питання', ru: 'Вопрос' }, { uk: 'Відмінок', ru: 'Падеж' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
-          ['Wohin? (куди?)', 'Akkusativ', 'Ich gehe in die Stadt.'],
-          ['Wo? (де?)', 'Dativ', 'Ich bin in der Stadt.'],
+          [{ uk: 'Wohin? (куди?)', ru: 'Wohin? (куда?)' }, 'Akkusativ', 'Ich gehe in die Stadt.'],
+          [{ uk: 'Wo? (де?)', ru: 'Wo? (где?)' }, 'Dativ', 'Ich bin in der Stadt.'],
         ],
       },
       {
-        head: ['Прийменники', 'Переклад'],
+        head: [{ uk: 'Прийменники', ru: 'Предлоги' }, { uk: 'Переклад', ru: 'Перевод' }],
         rows: [
-          ['in, an, auf', 'в/у, на (при), на'],
-          ['hinter, neben, über, unter', 'за, поруч, над, під'],
-          ['vor, zwischen', 'перед, між'],
+          ['in, an, auf', { uk: 'в/у, на (при), на', ru: 'в, на (при), на' }],
+          ['hinter, neben, über, unter', { uk: 'за, поруч, над, під', ru: 'за, возле, над, под' }],
+          ['vor, zwischen', { uk: 'перед, між', ru: 'перед, между' }],
         ],
       },
     ],
@@ -697,12 +699,12 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Сполучник', 'Значення', 'Приклад'],
+        head: [{ uk: 'Сполучник', ru: 'Союз' }, { uk: 'Значення', ru: 'Значение' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
-          ['weil', 'бо (причина)', 'Ich lerne Deutsch, weil ich in Deutschland arbeite.'],
-          ['dass', 'що', 'Ich denke, dass das stimmt.'],
-          ['wenn', 'коли / якщо', 'Wenn das Wetter schön ist, gehen wir spazieren.'],
-          ['obwohl', 'хоча', 'Obwohl es regnet, gehe ich laufen.'],
+          ['weil', { uk: 'бо (причина)', ru: 'потому что (причина)' }, 'Ich lerne Deutsch, weil ich in Deutschland arbeite.'],
+          ['dass', { uk: 'що', ru: 'что' }, 'Ich denke, dass das stimmt.'],
+          ['wenn', { uk: 'коли / якщо', ru: 'когда' }, 'Wenn das Wetter schön ist, gehen wir spazieren.'],
+          ['obwohl', { uk: 'хоча', ru: 'хотя' }, 'Obwohl es regnet, gehe ich laufen.'],
         ],
       },
     ],
@@ -721,7 +723,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Базовий', 'Порівняння', 'Найвищий'],
+        head: [{ uk: 'Базовий', ru: 'Положительная' }, { uk: 'Порівняння', ru: 'Сравнительная' }, { uk: 'Найвищий', ru: 'Превосходная' }],
         rows: [
           ['groß', 'größer', 'am größten'],
           ['gut', 'besser', 'am besten'],
@@ -748,14 +750,14 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Присутній', 'Минуле (ich/er)', 'Значення'],
+        head: [{ uk: 'Присутній', ru: 'Настоящее' }, { uk: 'Минуле (ich/er)', ru: 'Прошедшее (ich/er)' }, { uk: 'Значення', ru: 'Значение' }],
         rows: [
-          ['können', 'konnte', 'міг / мог'],
-          ['müssen', 'musste', 'мусив / должен был'],
-          ['dürfen', 'durfte', 'мав дозвіл / имел разрешение'],
-          ['wollen', 'wollte', 'хотів / хотел'],
-          ['sollen', 'sollte', 'мав зробити / должен был сделать'],
-          ['mögen', 'mochte', 'любив / любил'],
+          ['können', 'konnte', { uk: 'міг', ru: 'мог' }],
+          ['müssen', 'musste', { uk: 'мусив', ru: 'должен был' }],
+          ['dürfen', 'durfte', { uk: 'мав дозвіл', ru: 'имел разрешение' }],
+          ['wollen', 'wollte', { uk: 'хотів', ru: 'хотел' }],
+          ['sollen', 'sollte', { uk: 'мав зробити', ru: 'должен был сделать' }],
+          ['mögen', 'mochte', { uk: 'любив', ru: 'любил' }],
         ],
       },
     ],
@@ -773,7 +775,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Підмет', 'Akkusativ-займенник'],
+        head: [{ uk: 'Підмет', ru: 'Подлежащее' }, { uk: 'Akkusativ-займенник', ru: 'Akkusativ-местоимение' }],
         rows: [
           ['ich', 'mich'],
           ['du', 'dich'],
@@ -784,14 +786,14 @@ export const GRAMMAR: GrammarCard[] = [
         ],
       },
       {
-        head: ['Дієслово', 'Значення'],
+        head: [{ uk: 'Дієслово', ru: 'Глагол' }, { uk: 'Значення', ru: 'Значение' }],
         rows: [
-          ['sich freuen (über)', 'радіти (чомусь)'],
-          ['sich treffen (mit)', 'зустрічатися (з)'],
-          ['sich waschen', 'митися'],
-          ['sich interessieren (für)', 'цікавитися (чимось)'],
-          ['sich erholen', 'відпочивати, відновлюватися'],
-          ['sich verspäten', 'запізнюватися'],
+          ['sich freuen (über)', { uk: 'радіти (чомусь)', ru: 'радоваться (чему-то)' }],
+          ['sich treffen (mit)', { uk: 'зустрічатися (з)', ru: 'встречаться (с)' }],
+          ['sich waschen', { uk: 'митися', ru: 'мыться' }],
+          ['sich interessieren (für)', { uk: 'цікавитися (чимось)', ru: 'интересоваться (чем-то)' }],
+          ['sich erholen', { uk: 'відпочивати, відновлюватися', ru: 'отдыхать, восстанавливаться' }],
+          ['sich verspäten', { uk: 'запізнюватися', ru: 'опаздывать' }],
         ],
       },
     ],
@@ -809,12 +811,12 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Форма', 'Значення', 'Приклад'],
+        head: [{ uk: 'Форма', ru: 'Форма' }, { uk: 'Значення', ru: 'Значение' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
-          ['würde … machen', 'зробив би', 'Ich würde gern mehr reisen.'],
-          ['hätte', 'мав би', 'Ich hätte eine Frage.'],
-          ['wäre', 'був би', 'Das wäre super!'],
-          ['könnte', 'міг би', 'Könnten Sie mir helfen?'],
+          ['würde … machen', { uk: 'зробив би', ru: 'сделал бы' }, 'Ich würde gern mehr reisen.'],
+          ['hätte', { uk: 'мав би', ru: 'имел бы' }, 'Ich hätte eine Frage.'],
+          ['wäre', { uk: 'був би', ru: 'был бы' }, 'Das wäre super!'],
+          ['könnte', { uk: 'міг би', ru: 'мог бы' }, 'Könnten Sie mir helfen?'],
         ],
       },
     ],
@@ -833,13 +835,13 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Модель', 'Приклади'],
+        head: [{ uk: 'Модель', ru: 'Модель' }, { uk: 'Приклади', ru: 'Примеры' }],
         rows: [
-          ['-e (часто з умлаутом)', 'der Tisch → die Tische; der Stuhl → die Stühle'],
+          [{ uk: '-e (часто з умлаутом)', ru: '-e (часто с умлаутом)' }, 'der Tisch → die Tische; der Stuhl → die Stühle'],
           ['-er / ¨-er', 'das Kind → die Kinder; das Buch → die Bücher'],
           ['-(e)n', 'die Frau → die Frauen; die Lampe → die Lampen'],
-          ['-s (іншомовні)', 'das Auto → die Autos; das Handy → die Handys'],
-          ['без закінчення (умлаут може зʼявитися)', 'der Lehrer → die Lehrer; der Apfel → die Äpfel'],
+          [{ uk: '-s (іншомовні)', ru: '-s (иноязычные)' }, 'das Auto → die Autos; das Handy → die Handys'],
+          [{ uk: 'без закінчення (умлаут може зʼявитися)', ru: 'без окончания (умлаут может появиться)' }, 'der Lehrer → die Lehrer; der Apfel → die Äpfel'],
         ],
       },
     ],
@@ -857,7 +859,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Дієслово', 'Відмінок', 'Приклад'],
+        head: [{ uk: 'Дієслово', ru: 'Глагол' }, { uk: 'Відмінок', ru: 'Падеж' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
           ['warten auf', 'Akkusativ', 'Ich warte auf den Bus.'],
           ['sich freuen auf', 'Akkusativ', 'Ich freue mich auf den Urlaub.'],
@@ -883,14 +885,14 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Прийменник', 'Використання', 'Приклад'],
+        head: [{ uk: 'Прийменник', ru: 'Предлог' }, { uk: 'Використання', ru: 'Употребление' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
-          ['um', 'година', 'Der Zug fährt um 8 Uhr.'],
-          ['am', 'день, дата, частина доби з Artikel', 'am Montag, am 3. Mai, am Abend'],
-          ['im', 'місяць, пора року', 'im Juli, im Winter'],
-          ['seit', 'з (до цих пір)', 'seit einem Jahr'],
-          ['von … bis', 'від … до', 'von Montag bis Freitag'],
-          ['vor / nach', 'до / після', 'vor dem Essen, nach der Arbeit'],
+          ['um', { uk: 'година', ru: 'час' }, 'Der Zug fährt um 8 Uhr.'],
+          ['am', { uk: 'день, дата, частина доби з Artikel', ru: 'день, дата, часть суток с Artikel' }, 'am Montag, am 3. Mai, am Abend'],
+          ['im', { uk: 'місяць, пора року', ru: 'месяц, время года' }, 'im Juli, im Winter'],
+          ['seit', { uk: 'з (до цих пір)', ru: 'с (до сих пор)' }, 'seit einem Jahr'],
+          ['von … bis', { uk: 'від … до', ru: 'от … до' }, 'von Montag bis Freitag'],
+          ['vor / nach', { uk: 'до / після', ru: 'до / после' }, 'vor dem Essen, nach der Arbeit'],
         ],
       },
     ],
@@ -911,15 +913,15 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Тип', 'Nominativ', 'Akkusativ', 'Dativ'],
+        head: [{ uk: 'Тип', ru: 'Тип' }, 'Nominativ', 'Akkusativ', 'Dativ'],
         rows: [
-          ['після der/die/das', 'der gut(e) Mann (немає -er)', 'den guten Mann', 'dem guten Mann'],
-          ['після ein/kein/mein', 'ein guter Mann', 'einen guten Mann', 'einem guten Mann'],
-          ['без артикля', 'guter Wein', 'guten Wein', 'gutem Wein'],
+          [{ uk: 'після der/die/das', ru: 'после der/die/das' }, { uk: 'der gut(e) Mann (немає -er)', ru: 'der gut(e) Mann (нет -er)' }, 'den guten Mann', 'dem guten Mann'],
+          [{ uk: 'після ein/kein/mein', ru: 'после ein/kein/mein' }, 'ein guter Mann', 'einen guten Mann', 'einem guten Mann'],
+          [{ uk: 'без артикля', ru: 'без артикля' }, 'guter Wein', 'guten Wein', 'gutem Wein'],
         ],
       },
       {
-        head: ['Жіночий/середній (приклади)'],
+        head: [{ uk: 'Жіночий/середній (приклади)', ru: 'Женский/средний (примеры)' }],
         rows: [
           ['die schöne Frau / eine schöne Frau'],
           ['das alte Haus / ein altes Haus'],
@@ -941,12 +943,12 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Час', 'Формула', 'Приклад'],
+        head: [{ uk: 'Час', ru: 'Время' }, { uk: 'Формула', ru: 'Формула' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
           ['Präsens', 'wird + Partizip II', 'Das Auto wird repariert.'],
           ['Präteritum', 'wurde + Partizip II', 'Das Auto wurde repariert.'],
           ['Perfekt', 'ist … worden', 'Das Auto ist repariert worden.'],
-          ['з модальним', 'muss + Partizip II + werden', 'Das muss morgen gemacht werden.'],
+          [{ uk: 'з модальним', ru: 'с модальным' }, 'muss + Partizip II + werden', 'Das muss morgen gemacht werden.'],
         ],
       },
     ],
@@ -965,11 +967,11 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Речення', 'Розбір'],
+        head: [{ uk: 'Речення', ru: 'Предложение' }, { uk: 'Розбір', ru: 'Разбор' }],
         rows: [
-          ['Der Mann, der dort steht, ist mein Nachbar.', 'der = чол. рід, Nominativ (робить дію)'],
-          ['Die Frau, die ich gestern traf, …', 'die = жін. рід, Akkusativ (trifft wen?)'],
-          ['Das Buch, das mir gefällt, …', 'das = сер. рід, Dativ (gefällt wem?)'],
+          ['Der Mann, der dort steht, ist mein Nachbar.', { uk: 'der = чол. рід, Nominativ (робить дію)', ru: 'der = муж. род, Nominativ (делает действие)' }],
+          ['Die Frau, die ich gestern traf, …', { uk: 'die = жін. рід, Akkusativ (trifft wen?)', ru: 'die = жен. род, Akkusativ (trifft wen?)' }],
+          ['Das Buch, das mir gefällt, …', { uk: 'das = сер. рід, Dativ (gefällt wem?)', ru: 'das = сред. род, Dativ (gefällt wem?)' }],
         ],
       },
     ],
@@ -988,21 +990,21 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Форма', 'Приклад'],
+        head: [{ uk: 'Форма', ru: 'Форма' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
-          ['des + -s (чол./сер. іменник)', 'das Auto des Vaters'],
-          ['der (жін.)', 'die Tasche der Frau'],
-          ['der (множ.)', 'die Meinung der Leute'],
+          [{ uk: 'des + -s (чол./сер. іменник)', ru: 'des + -s (муж./сред. существительное)' }, 'das Auto des Vaters'],
+          [{ uk: 'der (жін.)', ru: 'der (жен.)' }, 'die Tasche der Frau'],
+          [{ uk: 'der (множ.)', ru: 'der (мн.)' }, 'die Meinung der Leute'],
           ['imens: eines/einer', 'die Farbe eines Hauses'],
         ],
       },
       {
-        head: ['Прийменники з Genitiv', 'Значення'],
+        head: [{ uk: 'Прийменники з Genitiv', ru: 'Предлоги с Genitiv' }, { uk: 'Значення', ru: 'Значение' }],
         rows: [
-          ['während', 'під час / во время'],
-          ['wegen', 'через / из-за'],
-          ['trotz', 'попри / несмотря на'],
-          ['außerhalb', 'за межами / вне'],
+          ['während', { uk: 'під час', ru: 'во время' }],
+          ['wegen', { uk: 'через', ru: 'из-за' }],
+          ['trotz', { uk: 'попри', ru: 'несмотря на' }],
+          ['außerhalb', { uk: 'за межами', ru: 'вне' }],
         ],
       },
     ],
@@ -1020,7 +1022,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: ['Форма', 'Приклад'],
+        head: [{ uk: 'Форма', ru: 'Форма' }, { uk: 'Приклад', ru: 'Пример' }],
         rows: [
           ['ich werde', 'Ich werde morgen kommen.'],
           ['du wirst', 'Du wirst es schaffen.'],

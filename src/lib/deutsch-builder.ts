@@ -628,6 +628,10 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   const ruTm = t.first ? '' : ` ${t.ru}`
   const su = subjUk(p)
   const sr = subjRu(p)
+  // L2: коли речення починається часовою обставиною («Сьогодні …»),
+  // займенник перекладу — з малої літери; cap лише на початку речення
+  const suC = t.first ? su : cap(su)
+  const srC = t.first ? sr : cap(sr)
   // переклад відмінюється за своїм індексом (man → множина, Sie → «ви»)
   const trIdx = p.idxTr ?? p.idx
   let de: string
@@ -639,19 +643,19 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   const nichtEnd = neg && definite
   if (tense === 'praesens') {
     de = `${cap(p.deS)} ${v.forms[p.idx]} ${t.de} ${objDe}${nichtEnd ? ' nicht' : ''}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''} ${ukObj}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''} ${ruObj}.`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''} ${ukObj}.`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''} ${ruObj}.`
   } else if (tense === 'vergangen') {
     const aux = v.aux === 'sein' ? SEIN_AUX[p.idx] : HABEN_AUX[p.idx]
     de = `${cap(p.deS)} ${aux} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.part}.`
     const ukV = ukPastForm(v.ukPastM ?? '', p.pk)
     const ruV = ruPastForm(v.ruPastM ?? '', p.pk)
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${ukV} ${ukObj}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruV} ${ruObj}.`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${ukV} ${ukObj}.`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruV} ${ruObj}.`
   } else {
     de = `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.inf}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''} ${ukObj}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)} ${ruObj}.`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''} ${ukObj}.`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)} ${ruObj}.`
   }
   const notes: { uk: string; ru: string }[] = []
   if (tense === 'praesens')
@@ -739,6 +743,9 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, neg: boo
   const ruTm = t.first ? '' : ` ${t.ru}`
   const su = subjUk(p)
   const sr = subjRu(p)
+  // L2: якщо часова обставина перша — займенник перекладу з малої
+  const suC = t.first ? su : cap(su)
+  const srC = t.first ? sr : cap(sr)
   // переклад відмінюється за своїм індексом (man → множина, Sie → «ви»)
   const trIdx = p.idxTr ?? p.idx
   let de: string
@@ -746,16 +753,16 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, neg: boo
   let ru: string
   if (tense === 'praesens') {
     de = `${cap(p.deS)} ${v.forms[p.idx]} ${t.de}${neg ? ' nicht' : ''}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''}.`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''}.`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''}.`
   } else if (tense === 'vergangen') {
     de = `${cap(p.deS)} ${SEIN_AUX[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.part}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${ukPastForm(v.ukPastM ?? '', p.pk)}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruPastForm(v.ruPastM ?? '', p.pk)}.`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${ukPastForm(v.ukPastM ?? '', p.pk)}.`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruPastForm(v.ruPastM ?? '', p.pk)}.`
   } else {
     de = `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.inf}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)}.`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''}.`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)}.`
   }
   const notes: { uk: string; ru: string }[] = []
   if (tense === 'praesens')

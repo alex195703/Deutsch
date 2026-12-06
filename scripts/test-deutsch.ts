@@ -760,5 +760,74 @@ console.log(
     ` grammar ${gCards} карток по 3–5 ✓ · книжки B1: mia 8, niklas 8 розділів по 3 питання ✓`,
 )
 
+// 15. Напрямок E «Одна мова наскрізь»: таблиці на схемі Bi, L2 конструктора
+const cyrRe15 = /[А-ЯІЇЄҐа-яіїєґ]/
+
+// 15a. GRAMMAR: у head/rows не лишилось рядкових елементів з кирилицею —
+// усе двомовне тепер живе у полях Bi { uk, ru }
+for (const c of GRAMMAR) {
+  c.tables?.forEach((t, ti) => {
+    t.head.forEach((h, hi) => {
+      if (typeof h === 'string' && cyrRe15.test(h))
+        fail(`E: голова ${c.id}/т${ti}/к${hi} — кирилиця поза Bi: «${h}»`)
+    })
+    t.rows.forEach((r, ri) =>
+      r.forEach((cell, ci) => {
+        if (typeof cell === 'string' && cyrRe15.test(cell))
+          fail(`E: клітинка ${c.id}/т${ti}/р${ri}/к${ci} — кирилиця поза Bi: «${cell}»`)
+        if (cell != null && typeof cell !== 'string' && (!cell.uk.trim() || !cell.ru.trim()))
+          fail(`E: клітинка ${c.id}/т${ti}/р${ri}/к${ci} — порожня сторона Bi`)
+      }),
+    )
+  })
+  c.examples?.forEach((ex, ei) => {
+    if (!ex.uk.trim() || !ex.ru.trim()) fail(`E: ${c.id}/прикл${ei} — приклад без uk/ru`)
+  })
+}
+
+// 15b. PRON_TABLES: клітинки — німецькі рядки або Bi з німецьким префіксом
+let biCells15 = 0
+for (const t of PRON_TABLES) {
+  t.head.forEach((h, hi) => {
+    if (typeof h === 'string' && cyrRe15.test(h))
+      fail(`E: pron ${t.id} — голова к${hi} з кирилицею поза Bi`)
+  })
+  t.rows.forEach((r, ri) =>
+    r.cells.forEach((c, ci) => {
+      if (typeof c === 'string' && cyrRe15.test(c))
+        fail(`E: pron ${t.id}/р${ri}/к${ci} — клітинка з кирилицею поза Bi: «${c}»`)
+      if (c != null && typeof c !== 'string') {
+        biCells15++
+        if (!c.uk.trim() || !c.ru.trim()) fail(`E: pron ${t.id}/р${ri}/к${ci} — порожня сторона Bi`)
+        if (c.uk.split(' — ')[0].trim() !== c.ru.split(' — ')[0].trim())
+          fail(`E: pron ${t.id}/р${ri}/к${ci} — німецький префікс різниться між uk/ru`)
+      }
+    }),
+  )
+}
+if (biCells15 !== 7) fail(`E: possessive-map має 7 двомовних клітинок, маємо ${biCells15}`)
+
+// 15c. L2 конструктора: після часової обставини — малий займенник перекладу
+for (const [timeId, ukTime, ruTime] of [
+  ['heute', 'Сьогодні', 'Сегодня'],
+  ['jetzt', 'Зараз', 'Сейчас'],
+] as const) {
+  const s15 = buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: timeId, tense: 'praesens', neg: false })
+  if (s15.uk.startsWith(`${ukTime} Я`))
+    fail(`E/L2: займенник з великої посеред речення (${timeId}): «${s15.uk}»`)
+  if (!s15.uk.startsWith(`${ukTime} я `))
+    fail(`E/L2: очікували «${ukTime} я …» (${timeId}): «${s15.uk}»`)
+  if (!s15.ru.startsWith(`${ruTime} я `))
+    fail(`E/L2: рос переклад без малого займенника (${timeId}): «${s15.ru}»`)
+}
+// а речення, що починається займенником, лишається з великої
+const s15b = buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'immer', tense: 'praesens', neg: false })
+if (!/^Я /.test(s15b.uk)) fail(`E/L2: на початку речення займенник має бути великий: «${s15b.uk}»`)
+
+console.log(
+  `Мова наскрізь: GRAMMAR/PRON_TABLES на Bi ✓ · possessive-map ${biCells15}/7 двомовних клітинок ✓ ·` +
+    ` L2 конструктора («Сьогодні я…») ✓`,
+)
+
 console.log(errors === 0 ? '\nOK — усі перевірки пройдено ✔' : `\nПОМИЛОК: ${errors} ✘`)
 if (errors > 0) process.exit(1)

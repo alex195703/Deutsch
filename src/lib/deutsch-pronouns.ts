@@ -10,8 +10,9 @@ import type { Bi } from '@/lib/i18n'
 export interface PronRow {
   /** Підпис рядка (укр/рос): «я», «чол. рід (der Mann)» */
   label: Bi
-  /** Німецькі форми по відмінках; null — форми немає / не вживається */
-  cells: (string | null)[]
+  /** Німецькі форми по відмінках — рядок, або Bi { uk, ru } з німецьким
+   *  префіксом («mein — мій»); null — форми немає / не вживається */
+  cells: (string | Bi | null)[]
 }
 
 export interface PronTable {
@@ -19,8 +20,9 @@ export interface PronTable {
   icon: string
   title: Bi
   intro?: Bi
-  /** Заголовки: перший стовпець — підписи рядків, далі — відмінки */
-  head: string[]
+  /** Заголовки: перший стовпець — підписи рядків, далі — відмінки
+   *  (рядок — німецьке; Bi — коли питання/підпис різняться мовами) */
+  head: (string | Bi)[]
   rows: PronRow[]
   notes?: Bi[]
 }
@@ -34,7 +36,13 @@ export const PRON_TABLES: PronTable[] = [
       uk: 'Найуживаніші займенники: я, ти, він… Відмінюються як іменники — запамʼятай три стовпці: хто? кого? кому? Genitiv трапляється рідко.',
       ru: 'Самые употребительные местоимения: я, ты, он… Склоняются как существительные — запомни три столбца: кто? кого? кому? Genitiv встречается редко.',
     },
-    head: ['Особа', 'Nominativ · хто?', 'Akkusativ · кого?', 'Dativ · кому?', 'Genitiv · чий?'],
+    head: [
+      { uk: 'Особа', ru: 'Лицо' },
+      { uk: 'Nominativ · хто?', ru: 'Nominativ · кто?' },
+      { uk: 'Akkusativ · кого?', ru: 'Akkusativ · кого?' },
+      { uk: 'Dativ · кому?', ru: 'Dativ · кому?' },
+      { uk: 'Genitiv · чий?', ru: 'Genitiv · чей?' },
+    ],
     rows: [
       { label: { uk: 'я', ru: 'я' }, cells: ['ich', 'mich', 'mir', 'meiner'] },
       { label: { uk: 'ти', ru: 'ты' }, cells: ['du', 'dich', 'dir', 'deiner'] },
@@ -65,15 +73,15 @@ export const PRON_TABLES: PronTable[] = [
       uk: 'Кожній особі відповідає своє присвійне слово. Далі воно відмінюється як звичайний прикметник — див. наступну таблицю.',
       ru: 'Каждому лицу соответствует своё притяжательное слово. Дальше оно склоняется как обычное прилагательное — см. следующую таблицу.',
     },
-    head: ['Особа', 'Присвійний займенник'],
+    head: [{ uk: 'Особа', ru: 'Лицо' }, { uk: 'Присвійний займенник', ru: 'Притяжательное местоимение' }],
     rows: [
-      { label: { uk: 'я', ru: 'я' }, cells: ['mein — мій / мой'] },
-      { label: { uk: 'ти', ru: 'ты' }, cells: ['dein — твій / твой'] },
-      { label: { uk: 'він / воно', ru: 'он / оно' }, cells: ['sein — його / его'] },
-      { label: { uk: 'вона', ru: 'она' }, cells: ['ihr — її / её'] },
-      { label: { uk: 'ми', ru: 'мы' }, cells: ['unser — наш / наш'] },
-      { label: { uk: 'ви (до групи)', ru: 'вы (к группе)' }, cells: ['euer — ваш / ваш'] },
-      { label: { uk: 'вони / Ви', ru: 'они / Вы' }, cells: ['ihr / Ihr — їхній / их, Ваш'] },
+      { label: { uk: 'я', ru: 'я' }, cells: [{ uk: 'mein — мій', ru: 'mein — мой' }] },
+      { label: { uk: 'ти', ru: 'ты' }, cells: [{ uk: 'dein — твій', ru: 'dein — твой' }] },
+      { label: { uk: 'він / воно', ru: 'он / оно' }, cells: [{ uk: 'sein — його', ru: 'sein — его' }] },
+      { label: { uk: 'вона', ru: 'она' }, cells: [{ uk: 'ihr — її', ru: 'ihr — её' }] },
+      { label: { uk: 'ми', ru: 'мы' }, cells: [{ uk: 'unser — наш', ru: 'unser — наш' }] },
+      { label: { uk: 'ви (до групи)', ru: 'вы (к группе)' }, cells: [{ uk: 'euer — ваш', ru: 'euer — ваш' }] },
+      { label: { uk: 'вони / Ви', ru: 'они / Вы' }, cells: [{ uk: 'ihr / Ihr — їхній', ru: 'ihr / Ihr — их, Ваш' }] },
     ],
     notes: [
       {
@@ -90,7 +98,7 @@ export const PRON_TABLES: PronTable[] = [
       uk: 'Усі присвійні (dein-, sein-, ihr-, unser-, euer-) відмінюються однаково — як mein-. Памʼятай рід іменника, а не власника: das Mädchen → seine Adresse.',
       ru: 'Все притяжательные (dein-, sein-, ihr-, unser-, euer-) склоняются одинаково — как mein-. Помни род существительного, а не владельца: das Mädchen → seine Adresse.',
     },
-    head: ['Рід', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
+    head: [{ uk: 'Рід', ru: 'Род' }, 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
     rows: [
       { label: { uk: 'чол. рід (Mann)', ru: 'муж. род (Mann)' }, cells: ['mein', 'meinen', 'meinem', 'meines'] },
       { label: { uk: 'жін. рід (Frau)', ru: 'жен. род (Frau)' }, cells: ['meine', 'meine', 'meiner', 'meiner'] },
@@ -116,7 +124,7 @@ export const PRON_TABLES: PronTable[] = [
       uk: 'dieser = цей/ця/це. Відмінюється, як визначений артикль. Той самий зразок мають jener (той), jeder (кожен), welcher (який).',
       ru: 'dieser = этот/эта/это. Склоняется как определённый артикль. Тот же образец у jener (тот), jeder (каждый), welcher (который).',
     },
-    head: ['Рід', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
+    head: [{ uk: 'Рід', ru: 'Род' }, 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
     rows: [
       { label: { uk: 'чол. рід (Mann)', ru: 'муж. род (Mann)' }, cells: ['dieser', 'diesen', 'diesem', 'dieses'] },
       { label: { uk: 'жін. рід (Frau)', ru: 'жен. род (Frau)' }, cells: ['diese', 'diese', 'dieser', 'dieser'] },
@@ -142,7 +150,7 @@ export const PRON_TABLES: PronTable[] = [
       uk: 'Дія повертається на того, хто діє: sich waschen — митися. В A1 достатньо двох форм: Akkusativ і Dativ.',
       ru: 'Действие возвращается на того, кто действует: sich waschen — мыться. Для A1 достаточно двух форм: Akkusativ и Dativ.',
     },
-    head: ['Особа', 'Akkusativ · кого?', 'Dativ · кому?'],
+    head: [{ uk: 'Особа', ru: 'Лицо' }, { uk: 'Akkusativ · кого?', ru: 'Akkusativ · кого?' }, { uk: 'Dativ · кому?', ru: 'Dativ · кому?' }],
     rows: [
       { label: { uk: 'я', ru: 'я' }, cells: ['mich', 'mir'] },
       { label: { uk: 'ти', ru: 'ты' }, cells: ['dich', 'dir'] },
@@ -170,7 +178,7 @@ export const PRON_TABLES: PronTable[] = [
       uk: 'wer — про людей, was — про предмети. У was є лише Nominativ та Akkusativ.',
       ru: 'wer — о людях, was — о предметах. У was есть только Nominativ и Akkusativ.',
     },
-    head: ['Значення', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
+    head: [{ uk: 'Значення', ru: 'Значение' }, 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
     rows: [
       { label: { uk: 'хто? (про людину)', ru: 'кто? (о человеке)' }, cells: ['wer', 'wen', 'wem', 'wessen'] },
       { label: { uk: 'що? (про предмет)', ru: 'что? (о предмете)' }, cells: ['was', 'was', null, null] },
@@ -194,7 +202,7 @@ export const PRON_TABLES: PronTable[] = [
       uk: 'Найпотрібніші «слова-замінники». Закінчення збігаються з визначеним артиклем; у жіночому й середньому роді — за зразком dieser.',
       ru: 'Самые нужные «слова-заменители». Окончания совпадают с определённым артиклем; в женском и среднем роде — по образцу dieser.',
     },
-    head: ['Значення', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
+    head: [{ uk: 'Значення', ru: 'Значение' }, 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'],
     rows: [
       { label: { uk: 'безособове «кажуть»', ru: 'безличное «говорят»' }, cells: ['man', 'einen', 'einem', null] },
       { label: { uk: 'хтось / один', ru: 'кто-то / один' }, cells: ['einer', 'einen', 'einem', 'eines'] },

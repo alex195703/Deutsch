@@ -9,7 +9,7 @@
 // ============================================================
 
 import { useState } from 'react'
-import { useBi, useL } from '@/lib/i18n'
+import { useBi, useL, type Bi } from '@/lib/i18n'
 import { PRON_TABLES } from '@/lib/deutsch-pronouns'
 import { speak } from '@/lib/trainer'
 import { type Kind } from '@/lib/gamify'
@@ -38,6 +38,12 @@ export function PronounsTab({ record }: { record: (key: string, ok: boolean, kin
       else next.add(id)
       return next
     })
+
+  /** Текст клітинки/заголовка поточною мовою (напрямок E) */
+  const cellTxt = (v: string | Bi): string => (typeof v === 'string' ? v : B(v))
+  /** Німецька частина клітинки — саме вона озвучується: «mein — мій» → «mein» */
+  const cellDe = (v: string | Bi): string =>
+    typeof v === 'string' ? v : v.uk.split(' — ')[0].trim()
 
   return (
     <div className="space-y-3">
@@ -124,16 +130,22 @@ export function PronounsTab({ record }: { record: (key: string, ok: boolean, kin
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-zinc-200 bg-zinc-50 text-left">
-                        {t.head.map((h, hi) => (
-                          <th
-                            key={hi}
-                            className={`px-3 py-2 text-xs font-bold uppercase tracking-wide ${
-                              hi === 0 ? 'text-zinc-500' : CASE_COLOR[Object.keys(CASE_COLOR).find((c) => h.startsWith(c)) ?? ''] ?? 'text-zinc-500'
-                            }`}
-                          >
-                            {h}
-                          </th>
-                        ))}
+                        {t.head.map((h, hi) => {
+                          const hTxt = cellTxt(h)
+                          return (
+                            <th
+                              key={hi}
+                              className={`px-3 py-2 text-xs font-bold uppercase tracking-wide ${
+                                hi === 0
+                                  ? 'text-zinc-500'
+                                  : CASE_COLOR[Object.keys(CASE_COLOR).find((c) => hTxt.startsWith(c)) ?? ''] ??
+                                    'text-zinc-500'
+                              }`}
+                            >
+                              {hTxt}
+                            </th>
+                          )
+                        })}
                       </tr>
                     </thead>
                     <tbody>
@@ -147,12 +159,12 @@ export function PronounsTab({ record }: { record: (key: string, ok: boolean, kin
                               ) : (
                                 <button
                                   type="button"
-                                  onClick={() => speak(c)}
-                                  aria-label={`${c} · озвучка`}
-                                  title={`${c} — ${L('прослухати', 'прослушать')}`}
+                                  onClick={() => speak(cellDe(c))}
+                                  aria-label={`${cellDe(c)} · ${L('озвучка', 'озвучка')}`}
+                                  title={`${cellDe(c)} — ${L('прослухати', 'прослушать')}`}
                                   className="w-full rounded-lg px-2 py-1 text-left font-bold text-zinc-900 transition-colors hover:bg-amber-100 active:bg-amber-200"
                                 >
-                                  {c}
+                                  {cellTxt(c)}
                                 </button>
                               )}
                             </td>

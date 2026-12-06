@@ -126,7 +126,7 @@ export function GrammarTab({ record }: { record: (key: string, ok: boolean, kind
                             <tr className="border-b border-zinc-200 bg-zinc-50 text-left">
                               {t.head.map((h, hi) => (
                                 <th key={hi} className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-zinc-500">
-                                  {h}
+                                  {typeof h === 'string' ? h : B(h)}
                                 </th>
                               ))}
                             </tr>
@@ -139,7 +139,7 @@ export function GrammarTab({ record }: { record: (key: string, ok: boolean, kind
                                     key={ci}
                                     className={`px-3 py-1.5 ${ci === 0 ? 'font-semibold text-zinc-500' : 'font-bold text-zinc-900'}`}
                                   >
-                                    {cell}
+                                    {typeof cell === 'string' ? cell : B(cell)}
                                   </td>
                                 ))}
                               </tr>
@@ -167,7 +167,7 @@ export function GrammarTab({ record }: { record: (key: string, ok: boolean, kind
                         <span className="font-semibold text-zinc-800">{ex.de}</span>{' '}
                         <SpeakBtn text={ex.de} className="h-6 w-6 align-middle text-sm" />
                         <br />
-                        <span className="text-zinc-500">{ex.tr}</span>
+                        <span className="text-zinc-500">{B(ex)}</span>
                       </p>
                     ))}
                   </div>

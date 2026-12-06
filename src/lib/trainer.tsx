@@ -149,6 +149,7 @@ export function shuffle<T>(arr: readonly T[]): T[] {
 
 /** Кнопка озвучки: зупиняє клік, щоб не перевернути картку */
 export function SpeakBtn({ text, className = '' }: { text: string; className?: string }) {
+  const L = useL()
   return (
     <button
       type="button"
@@ -156,8 +157,8 @@ export function SpeakBtn({ text, className = '' }: { text: string; className?: s
         e.stopPropagation()
         speak(text)
       }}
-      aria-label="Aussprache · Вимова"
-      title="Вимова / Произношение"
+      aria-label={L('Вимова', 'Произношение')}
+      title={L('Вимова', 'Произношение')}
       className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base transition-colors hover:bg-zinc-200 active:bg-zinc-300 ${className}`}
     >
       🔊

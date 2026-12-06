@@ -13,7 +13,8 @@
 
 import { PRON_TABLES } from './deutsch-pronouns'
 import { PREP_GROUPS } from './deutsch-preps'
-import { GRAMMAR } from './deutsch-grammar'
+import { GRAMMAR, type GTable } from './deutsch-grammar'
+import { getLang, type Bi } from './i18n'
 
 export type DrillQ = {
   /** Стабільний ключ прогресу (words-сховище trainer'а) */
@@ -28,6 +29,17 @@ export type DrillQ = {
   answer: string
   /** Чип-підказка над варіантами: відмінок тощо */
   hint?: string
+}
+
+/** Клітинка таблиці → текст поточною мовою (напрямок E) */
+function S(v: string | Bi | null | undefined): string {
+  if (v == null) return ''
+  return typeof v === 'string' ? v : v[getLang()]
+}
+
+/** Німецька частина клітинки (для озвучки/відповіді): «mein — мій» → «mein» */
+function dePart(v: string | Bi | null | undefined): string {
+  return S(v).split(' — ')[0].trim()
 }
 
 // ---------- дрібне ----------
@@ -109,10 +121,11 @@ export function buildPronQuestion(ti: number, ri: number, ci: number): DrillQ | 
 
   if (t.id === 'possessive-map') {
     // хто → чий: відповідь — німецька частина клітинки до « — »
-    const correct = row.cells[0]
-    if (correct == null || !correct.trim()) return null
-    const answer = correct.split(' — ')[0].trim()
-    const pool = t.rows.map((r) => r.cells[0]?.split(' — ')[0].trim()).filter((v): v is string => !!v && v !== answer)
+    const answer = dePart(row.cells[0])
+    if (!answer) return null
+    const pool = t.rows
+      .map((r) => dePart(r.cells[0]))
+      .filter((v) => !!v && v !== answer)
     const opts = [...new Set(pool)].slice(0, 3)
     if (opts.length < 3) return null
     return {
@@ -126,19 +139,19 @@ export function buildPronQuestion(ti: number, ri: number, ci: number): DrillQ | 
   }
 
   const correct = row.cells[ci]
-  if (correct == null || !correct.trim()) return null
+  if (correct == null || typeof correct !== 'string' || !correct.trim()) return null
 
   if (t.id === 'possessive') {
     // відмінювання mein-: речення за родом іменника
     const m = /\((\w+)\)/.exec(row.label.uk)
     const noun = m?.[1] ?? 'Mann'
-    const short = CASE_SHORT[caseName(t.head[ci + 1] ?? 'Nominativ')] ?? 'Nom'
+    const short = CASE_SHORT[caseName(S(t.head[ci + 1]))] ?? 'Nom'
     const frameRow = POSSESSIVE_FRAMES[short]
     if (!frameRow) return null
     const genNoun = POSSESSIVE_GEN_NOUN[noun] ?? noun
     const frame = ci === 3 ? frameRow[ci](genNoun) : frameRow[ci](noun)
     // дистрактори — всі форми mein- (набір плутанини: mein/meine/meinen/meinem/meines)
-    const pool = [...new Set(t.rows.flatMap((r) => r.cells).filter((v): v is string => !!v && v !== correct))]
+    const pool = [...new Set(t.rows.flatMap((r) => r.cells).filter((v): v is string => typeof v === 'string' && v !== correct))]
     const opts = drillShuffle(pool).slice(0, 3)
     if (opts.length < 3) return null
     return {
@@ -147,17 +160,17 @@ export function buildPronQuestion(ti: number, ri: number, ci: number): DrillQ | 
       promptBi: { uk: `Форма mein- · ${row.label.uk}`, ru: `Форма mein- · ${row.label.ru}` },
       options: [correct, ...opts],
       answer: correct,
-      hint: caseName(t.head[ci + 1] ?? ''),
+      hint: caseName(S(t.head[ci + 1])),
     }
   }
 
   // решта таблиць: «особа → відмінок», відповідь — форма
-  const caseHead = t.head[ci + 1] ?? ''
+  const caseHead = caseName(S(t.head[ci + 1]))
   // пул дистракторів: та сама колонка (того ж відмінка) → той самий
   // рядок → вся таблиця (парадигма форм займенників)
-  const poolCol = t.rows.map((r) => r.cells[ci]).filter((v): v is string => !!v && v !== correct)
-  const poolRow = row.cells.filter((v): v is string => !!v && v !== correct)
-  const poolTable = t.rows.flatMap((r) => r.cells).filter((v): v is string => !!v && v !== correct)
+  const poolCol = t.rows.map((r) => r.cells[ci]).filter((v): v is string => typeof v === 'string' && v !== correct)
+  const poolRow = row.cells.filter((v): v is string => typeof v === 'string' && v !== correct)
+  const poolTable = t.rows.flatMap((r) => r.cells).filter((v): v is string => typeof v === 'string' && v !== correct)
   const opts: string[] = []
   for (const v of [...drillShuffle(poolCol), ...drillShuffle(poolRow), ...drillShuffle(poolTable)]) {
     if (!opts.includes(v) && opts.length < 3) opts.push(v)
@@ -169,9 +182,9 @@ export function buildPronQuestion(ti: number, ri: number, ci: number): DrillQ | 
     promptBi: { uk: `Таблиця: ${t.title.uk}`, ru: `Таблиця: ${t.title.ru}` },
     options: [correct, ...opts],
     answer: correct,
-    hint: caseHead.trim(),
+      hint: caseHead,
+    }
   }
-}
 
 /** Кількість питань, доступних у таблиці займенників */
 export function pronQuestionCount(): number {
@@ -287,20 +300,21 @@ export function buildGrammarQuestions(cardId: string, max = 5, rng: () => number
   const qs: DrillQ[] = []
   const seen = new Set<string>()
 
-  const pushFor = (ti: number, tbl: { head: string[]; rows: string[][] }, ri: number, ci: number): void => {
+  const pushFor = (ti: number, tbl: GTable, ri: number, ci: number): void => {
     const row = tbl.rows[ri]
-    const correct = row[ci]
-    if (!correct?.trim()) return
+    const correct = S(row[ci])
+    if (!correct.trim()) return
     const key = `grammar:${card.id}:${ti}:${ri}:${ci}`
     if (seen.has(key)) return
-    const head = (tbl.head[ci] || tbl.head[0] || '').trim()
-    const pool = [...new Set(tbl.rows.map((r) => r[ci]).filter((v) => v?.trim() && v !== correct))]
+    const head = S(tbl.head[ci] ?? tbl.head[0]).trim()
+    // варіанти — текст поточної мови; клітинки колонки однакової природи
+    const pool = [...new Set(tbl.rows.map((r) => S(r[ci])).filter((v) => v.trim() && v !== correct))]
     // мінімум 1 дистрактор: 3-рядкові таблиці дають 2 варіанти — це чесний бінарний/тринарний вибір
     if (pool.length < 1) return
     seen.add(key)
     qs.push({
       key,
-      prompt: `„${row[0]}“ → ${head}`,
+      prompt: `„${S(row[0])}“ → ${head}`,
       options: [correct, ...drillShuffle(pool, rng).slice(0, 3)],
       answer: correct,
       promptBi: { uk: card.title.uk, ru: card.title.ru },
@@ -311,7 +325,7 @@ export function buildGrammarQuestions(cardId: string, max = 5, rng: () => number
   card.tables.forEach((tbl, ti) => {
     tbl.rows.forEach((row, ri) => {
       for (let ci = 1; ci < row.length; ci++) {
-        if (row[ci]?.trim()) { pushFor(ti, tbl, ri, ci); break }
+        if (S(row[ci]).trim()) { pushFor(ti, tbl, ri, ci); break }
       }
     })
   })
@@ -320,7 +334,7 @@ export function buildGrammarQuestions(cardId: string, max = 5, rng: () => number
     card.tables.forEach((tbl, ti) => {
       tbl.rows.forEach((row, ri) => {
         for (let ci = 1; ci < row.length; ci++) {
-          if (row[ci]?.trim()) pushFor(ti, tbl, ri, ci)
+          if (S(row[ci]).trim()) pushFor(ti, tbl, ri, ci)
         }
       })
     })

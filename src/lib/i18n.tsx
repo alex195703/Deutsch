@@ -23,6 +23,8 @@ if (typeof window !== 'undefined') {
   } catch {
     /* приватний режим — лишається uk */
   }
+  // атрибут lang сторінки слідує за мовою інтерфейсу (напрямок E)
+  document.documentElement.lang = current
 }
 
 const listeners = new Set<() => void>()
@@ -34,6 +36,7 @@ export function getLang(): Lang {
 export function setLang(l: Lang): void {
   current = l
   if (typeof window !== 'undefined') {
+    document.documentElement.lang = l
     try {
       const u = new URL(window.location.href)
       u.searchParams.set('lang', l)
@@ -77,6 +80,7 @@ export function useBi(): (b: Bi) => string {
 /** Перемикач УКР | РУС */
 export function LangSwitch({ className }: { className?: string }) {
   const lang = useLang()
+  const L = useL()
   const btn = (active: boolean) =>
     `rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
       active
@@ -87,7 +91,7 @@ export function LangSwitch({ className }: { className?: string }) {
     <span
       className={`inline-flex items-center gap-0.5 rounded-lg border border-zinc-200 bg-white p-0.5 ${className ?? ''}`}
       role="group"
-      aria-label="Мова / Язык"
+      aria-label={L('Мова', 'Язык')}
     >
       <button type="button" onClick={() => setLang('uk')} className={btn(lang === 'uk')} aria-pressed={lang === 'uk'}>
         УКР
