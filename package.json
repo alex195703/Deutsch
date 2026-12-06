@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "bun scripts/test-deutsch.ts"
+    "test": "bun scripts/test-deutsch.ts && bun scripts/test-exam.ts"
   },
   "dependencies": {
     "next": "^16.1.1",

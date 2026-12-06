@@ -287,9 +287,10 @@ export function buildSnap(s: GamifyState): Snap {
     chaptersByBook.get(bid)!.add(c)
   }
   let booksRead = 0
-  for (const [, set] of chaptersByBook) {
-    // повноту книжки перевіряє gChapter під час запису (позначає 'bookId/DONE')
-    if (set.has('DONE')) booksRead++
+  for (const [bid, set] of chaptersByBook) {
+    // повноту книжки перевіряє gChapter під час запису (додає 'bookId/DONE') —
+    // шукаємо повний ключ, бо в наборі лежать саме 'bookId/DONE' (дефект H4)
+    if (set.has(`${bid}/DONE`)) booksRead++
   }
   const t = todayStr()
   return {

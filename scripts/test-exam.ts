@@ -74,6 +74,36 @@ checkPaper('A2', trRu, tRu, 'ru')
 checkPaper('B1', trUk, tUk, 'uk')
 checkPaper('B1', trRu, tRu, 'ru')
 
+// ---------- статистика: чесне перемішування (C3) і різні дієслівні питання (H6) ----------
+const N = 2000
+for (const level of ['A1', 'A2', 'B1'] as const) {
+  const pos = [0, 0, 0, 0]
+  let fourOpt = 0
+  let verbDup = 0
+  for (let run = 0; run < N; run++) {
+    const paper = buildExam(level, trUk, tUk)
+    for (const q of paper.questions) {
+      // три-варіантні артиклеві питання мають власну симетрію der/die/das —
+      // чесність позицій міряємо лише на чотири-варіантних питаннях
+      if (q.options.length === 4) {
+        fourOpt++
+        if (q.correct >= 0 && q.correct < 4) pos[q.correct]++
+      }
+    }
+    // два питання на дієслова Präsens не мають збігатися в межах варіанта
+    const vq = paper.questions.filter((q) => q.part === 3 && q.prompt.includes(', Präsens'))
+    if (new Set(vq.map((q) => q.prompt)).size !== vq.length) verbDup++
+  }
+  for (let p = 0; p < 4; p++) {
+    const share = pos[p] / fourOpt
+    if (Math.abs(share - 0.25) > 0.05)
+      fail(`${level}: позиція ${p + 1} — ${(share * 100).toFixed(1)} % (${pos[p]}/${fourOpt}), а має бути близько 25 %`)
+  }
+  if (verbDup) fail(`${level}: у ${verbDup}/${N} варіантів збігаються питання на дієслова`)
+  const shares = pos.map((c) => `${((c / fourOpt) * 100).toFixed(1)}%`).join(' / ')
+  console.log(`Статистика ${level} (${N} варіантів): позиції правильної відповіді — ${shares}`)
+}
+
 // розміри пулів — щоб було видно запас питань
 const byLevel = (lv: string) => ALL_WORDS.filter((a) => a.topic.level === lv).length
 const nounsByLevel = (lv: string) => ALL_WORDS.filter((a) => a.topic.level === lv && a.word.art).length

@@ -49,6 +49,8 @@ export function ExamTab({ record }: { record: RecordFn }) {
   const [secondsLeft, setSecondsLeft] = useState(EXAM_MINUTES * 60)
   const [canSpeak, setCanSpeak] = useState(true)
   const [showTr, setShowTr] = useState(false)
+  // «Завершити» вимагає підтвердження — випадковий клік не знищує спробу
+  const [confirmFinish, setConfirmFinish] = useState(false)
 
   //SpeechSynthesis є лише в браузері (SSR-гідратація)
   useEffect(() => {
@@ -74,13 +76,17 @@ export function ExamTab({ record }: { record: RecordFn }) {
       setMistakes([])
       setSecondsLeft(EXAM_MINUTES * 60)
       setShowTr(false)
+      setConfirmFinish(false)
       setPhase('run')
     },
     [T, B],
   )
 
   const timedOut = phase === 'run' && secondsLeft === 0
-  const showResults = phase === 'done' || timedOut
+  // Захист від виходу idx за межі масиву: питання немає → показуємо підсумок,
+  // а не крах (дефект C1)
+  const outOfRange = !!paper && idx >= paper.questions.length
+  const showResults = phase === 'done' || timedOut || outOfRange
 
   if (phase === 'start') {
     return (
@@ -281,13 +287,35 @@ export function ExamTab({ record }: { record: RecordFn }) {
           }`}>
             ⏱ {fmt(secondsLeft)}
           </span>
-          <button
-            type="button"
-            onClick={() => setPhase('done')}
-            className="text-xs font-semibold text-zinc-400 underline underline-offset-2 hover:text-zinc-700"
-          >
-            {L('Завершити', 'Завершить')}
-          </button>
+          {confirmFinish ? (
+            <span className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-zinc-500">
+                {L('Завершити екзамен достроково?', 'Завершить экзамен досрочно?')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPhase('done')}
+                className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-rose-700"
+              >
+                {L('Так', 'Да')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmFinish(false)}
+                className="rounded-lg border border-zinc-300 px-2.5 py-1 text-xs font-bold text-zinc-600 transition-colors hover:bg-zinc-100"
+              >
+                {L('Продовжити', 'Продолжить')}
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmFinish(true)}
+              className="text-xs font-semibold text-zinc-400 underline underline-offset-2 hover:text-zinc-700"
+            >
+              {L('Завершити', 'Завершить')}
+            </button>
+          )}
         </span>
       </div>
       <div className="mb-3">
@@ -427,7 +455,9 @@ export function ExamTab({ record }: { record: RecordFn }) {
               type="button"
               onClick={() => {
                 setChosen(null)
-                setIdx((i) => i + 1)
+                // останнє питання → підсумок, а не idx за межами масиву (C1)
+                if (idx + 1 >= total) setPhase('done')
+                else setIdx((i) => i + 1)
               }}
               className="rounded-xl bg-zinc-900 px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-zinc-700"
             >

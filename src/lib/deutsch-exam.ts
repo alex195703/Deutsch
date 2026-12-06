@@ -221,6 +221,22 @@ const GRAM_BANK: Record<ExamLevel, GramItem[]> = {
 }
 
 /** Питання на форми дієслів (Präsens, для B1 — і Präteritum) */
+/** Питання на Präsens із конкретної пари (дієслово, особа) */
+function verbQPres(v: Verb, pi: number): ExamQ | null {
+  const correct = v.forms[pi]
+  const others = v.forms.filter((_, i) => i !== pi)
+  const fill = VERBS.filter((x) => x.inf !== v.inf).flatMap((x) => x.forms)
+  const built = buildOptions(correct, [...others, ...fill])
+  if (!built) return null
+  return {
+    part: 3,
+    prompt: `${PRONOUNS[pi]} ___ (${v.inf}, Präsens)`,
+    options: built.opts,
+    correct: built.correct,
+    deAnswer: `${v.inf}: ${PRONOUNS[pi]} → ${correct}`,
+  }
+}
+
 function verbQ(level: ExamLevel, praeteritum: boolean): ExamQ | null {
   if (praeteritum) {
     const pool = VERBS.filter((v) => v.pret3)
@@ -243,33 +259,47 @@ function verbQ(level: ExamLevel, praeteritum: boolean): ExamQ | null {
   const combos: { v: Verb; pi: number }[] = []
   for (const v of VERBS) for (let pi = 0; pi < PRONOUNS.length; pi++) combos.push({ v, pi })
   const { v, pi } = shuffle(combos)[0]
-  const correct = v.forms[pi]
-  const others = v.forms.filter((_, i) => i !== pi)
-  const fill = VERBS.filter((x) => x.inf !== v.inf).flatMap((x) => x.forms)
-  const built = buildOptions(correct, [...others, ...fill])
-  if (!built) return null
-  return {
-    part: 3,
-    prompt: `${PRONOUNS[pi]} ___ (${v.inf}, Präsens)`,
-    options: built.opts,
-    correct: built.correct,
-    deAnswer: `${v.inf}: ${PRONOUNS[pi]} → ${correct}`,
+  return verbQPres(v, pi)
+}
+
+/** Два питання на дієслова: Präsens-пари (дієслово, особа) гарантовано різні (H6) */
+function verbQs(level: ExamLevel): ExamQ[] {
+  if (level === 'B1') {
+    return [verbQ(level, false), verbQ(level, true)].filter((x): x is ExamQ => x !== null)
   }
+  const combos: { v: Verb; pi: number }[] = []
+  for (const v of VERBS) for (let pi = 0; pi < PRONOUNS.length; pi++) combos.push({ v, pi })
+  const [a, b] = shuffle(combos)
+  const out: ExamQ[] = []
+  if (a) {
+    const q = verbQPres(a.v, a.pi)
+    if (q) out.push(q)
+  }
+  if (b) {
+    const q = verbQPres(b.v, b.pi)
+    if (q) out.push(q)
+  }
+  return out
 }
 
 function grammarQs(level: ExamLevel, t: (b: Bi) => string): ExamQ[] {
   const bank = shuffle(GRAM_BANK[level])
   const pron = bank.filter((g) => g.cat === 'pron').slice(0, 2)
   const prep = bank.filter((g) => g.cat === 'prep').slice(0, 2)
-  const fromBank = [...pron, ...prep].map((g) => ({
-    part: 3 as const,
-    prompt: t(g.prompt),
-    options: g.options,
-    correct: g.correct,
-    deAnswer: g.options[g.correct],
-  }))
-  const v2 = level === 'B1' ? [verbQ(level, false), verbQ(level, true)] : [verbQ(level, false), verbQ(level, false)]
-  return shuffle([...fromBank, ...v2.filter((x): x is ExamQ => x !== null)])
+  // у банку правильна відповідь завжди перша — проганяємо через
+  // buildOptions, як частини 1, 2 і 4 (дефект C3)
+  const fromBank = [...pron, ...prep].flatMap((g) => {
+    const built = buildOptions(g.options[g.correct], g.options.filter((_, i) => i !== g.correct))
+    if (!built) return []
+    return [{
+      part: 3 as const,
+      prompt: t(g.prompt),
+      options: built.opts,
+      correct: built.correct,
+      deAnswer: g.options[g.correct],
+    }]
+  })
+  return shuffle([...fromBank, ...verbQs(level)])
 }
 
 // ---------- Частина 4 · Hören ----------
@@ -435,11 +465,15 @@ export function buildExam(level: ExamLevel, tr: (w: Word) => string, t: (b: Bi) 
   // Частина 5 · Lesen — 1 текст + 3 питання
   const text = shuffle(READINGS[level])[0]
   for (const rq of READING_QS[text.id]) {
+    // у даних правильна відповідь завжди перша — проганяємо через
+    // buildOptions, як решту частин (дефект C3)
+    const built = buildOptions(rq.opts[rq.correct], rq.opts.filter((_, i) => i !== rq.correct))
+    if (!built) continue
     questions.push({
       part: 5,
       prompt: t(rq.q),
-      options: rq.opts,
-      correct: rq.correct,
+      options: built.opts,
+      correct: built.correct,
       deAnswer: rq.opts[rq.correct],
       reading: text,
     })

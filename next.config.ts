@@ -2,10 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // Помилки типів зупиняють збірку: прапорець ignoreBuildErrors
+  // прибрано (дефект L8) — компілятор чистий, маскувати немає чого.
   reactStrictMode: false,
 };
 

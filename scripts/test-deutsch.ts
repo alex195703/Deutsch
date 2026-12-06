@@ -312,6 +312,25 @@ console.log('\n=== Конструктор ===')
   eq('brauchen kein Buch', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'buch', tense: 'praesens', neg: true }).de, 'Ich brauche kein Buch.')
   eq('brauchen Wohnung', buildSentence({ verb: 'brauchen', pron: 'du', noun: 'wohnung', tense: 'praesens', neg: false }).de, 'Du brauchst eine Wohnung.')
 
+  // man: німецька форма — 3-тя особа однини, переклад — множина (H1)
+  const manB = buildSentence({ verb: 'lesen', pron: 'man', noun: 'buch', time: 'heute', tense: 'praesens', neg: false })
+  eq('man de', manB.de, 'Man liest heute das Buch.')
+  if (!manB.uk.includes('читають') || !manB.ru.includes('читают')) fail(`man: переклад не у множині: ${manB.uk} / ${manB.ru}`)
+  const manP = buildSentence({ verb: 'lesen', pron: 'man', noun: 'buch', time: 'gestern', tense: 'vergangen', neg: false })
+  eq('man Perfekt de', manP.de, 'Man hat gestern das Buch gelesen.')
+  // Sie: німецька — форма «вони», переклад — «ви» (H2)
+  const sieB = buildSentence({ verb: 'lesen', pron: 'Sie', noun: 'buch', time: 'heute', tense: 'praesens', neg: false })
+  eq('Sie de', sieB.de, 'Sie lesen heute das Buch.')
+  if (!sieB.uk.includes('читаєте') || !sieB.ru.includes('читаете')) fail(`Sie: переклад не у формі «ви»: ${sieB.uk} / ${sieB.ru}`)
+  const sieP = buildSentence({ verb: 'lesen', pron: 'Sie', noun: 'buch', time: 'gestern', tense: 'vergangen', neg: false })
+  eq('Sie Perfekt de', sieP.de, 'Sie haben gestern das Buch gelesen.')
+  // рід російського перекладу не успадковується від українського (H3)
+  eq('ru g zeit', buildSentence({ verb: 'sein', noun: 'zeit', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Время хорошее.')
+  eq('ru g kind', buildSentence({ verb: 'sein', noun: 'kind', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Ребёнок хороший.')
+  eq('ru g stadt', buildSentence({ verb: 'sein', noun: 'stadt', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Город хороший.')
+  eq('ru g kaffee', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Кофе хороший.')
+  eq('ru brauchen Prät', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'vergangen', neg: false }).ru, 'Мне было нужно время.')
+
   // флексії перекладу
   eq('ukPast пішов(f)', ukPastForm('пішов', 'f'), 'пішла')
   eq('ukPast прочитав(p)', ukPastForm('прочитав', 'p'), 'прочитали')
@@ -525,6 +544,16 @@ const emptySnap = buildSnap({
 })
 if (emptySnap.xp !== 0 || emptySnap.learned < 0) fail('buildSnap повертає сміття на порожньому стані')
 void (['quiz', 'article', 'plural', 'verb'] as Kind[]) // перевірка типу Kind існує
+
+// 12g. Книголюб: маркер 'bookId/DONE' у наборі розділів зараховується (дефект H4)
+const snapBook = buildSnap({
+  xp: 0, ansC: 0, ansW: 0, bestStreak: 0, curStreak: 0, days: [],
+  kinds: { quiz: 0, article: 0, plural: 0, verb: 0 },
+  chapters: ['lena/0', 'lena/1', 'lena/DONE', 'bello/0'],
+  learnedSeen: [], unlocked: {},
+})
+if (snapBook.booksRead !== 1) fail(`booksRead зі станом, що містить 'lena/DONE', = ${snapBook.booksRead}, а має бути 1`)
+if (snapBook.chapters !== 3) fail(`chapters з DONE-маркером = ${snapBook.chapters}, а має бути 3`)
 
 // 13. Займенники: таблиці відмінків
 console.log('\n=== Займенники ===')

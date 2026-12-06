@@ -189,6 +189,9 @@ export function CardsTab({ map, setLearned }: {
     setIdx(Math.max(0, Math.min(words.length - 1, n)))
   }
   const next = () => (idx + 1 >= words.length ? null : goto(idx + 1))
+  // Остання картка теми: кнопки активні — «Знаю» лишає картку тут,
+  // підсумок теми показується нижче (дефект M1)
+  const isLast = idx + 1 >= words.length
 
   return (
     <div>
@@ -288,10 +291,10 @@ export function CardsTab({ map, setLearned }: {
           type="button"
           onClick={() => {
             setLearned(key, false)
-            next()
+            if (isLast) setFlipped(false)
+            else next()
           }}
-          disabled={idx + 1 >= words.length}
-          className="rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-bold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-40"
+          className="rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-bold text-amber-800 transition-colors hover:bg-amber-100"
         >
           ↻ {L('Повторити', 'Повторить')}
         </button>
@@ -299,18 +302,17 @@ export function CardsTab({ map, setLearned }: {
           type="button"
           onClick={() => {
             setLearned(key, true)
-            next()
+            if (isLast) setFlipped(false)
+            else next()
           }}
-          disabled={idx + 1 >= words.length}
-          className="rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-40"
+          className="rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
         >
           ✓ {L('Знаю', 'Знаю')}
         </button>
         <button
           type="button"
-          onClick={() => goto(idx + 1)}
-          disabled={idx + 1 >= words.length}
-          className="rounded-xl border border-zinc-300 bg-white py-2.5 text-sm font-bold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-40"
+          onClick={() => (isLast ? goto(0) : goto(idx + 1))}
+          className="rounded-xl border border-zinc-300 bg-white py-2.5 text-sm font-bold text-zinc-700 transition-colors hover:bg-zinc-100"
         >
           →
         </button>

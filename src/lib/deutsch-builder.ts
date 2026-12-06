@@ -37,6 +37,10 @@ export type CPron = {
   ruL: string
   /** граматична особа: 0 ich · 1 du · 2 er/sie/es · 3 wir · 4 ihr · 5 sie/Sie/man */
   idx: number
+  /** індекс форми ПЕРЕКЛАДУ (uk6/ru6), якщо він інший за німецьку:
+   *  man → німецька 3-тя особа однини (idx 2), переклад — множина (5);
+   *  Sie → німецька «вони» (idx 5), переклад — «ви» (4) */
+  idxTr?: number
   /** «у мене / у тебя …» — для схем з haben */
   ukHave: string
   ruHave: string
@@ -45,8 +49,6 @@ export type CPron = {
   ruNeed: string
   /** рід для перекладу в минулому: ich/du → «(ла)», решта відома */
   pk: 'm/f' | 'm' | 'f' | 'n' | 'p'
-  /** невизначено-особовий (man) — у перекладі додається «тут» */
-  man?: 1
 }
 
 export const PRONOUNS_C: CPron[] = [
@@ -58,8 +60,8 @@ export const PRONOUNS_C: CPron[] = [
   { id: 'wir', de: 'wir', deS: 'wir', uk: 'Ми', ru: 'Мы', ukL: 'ми', ruL: 'мы', idx: 3, ukHave: 'у нас', ruHave: 'у нас', ukNeed: 'нам', ruNeed: 'нам', pk: 'p' },
   { id: 'ihr', de: 'ihr', deS: 'ihr', uk: 'Ви', ru: 'Вы', ukL: 'ви', ruL: 'вы', idx: 4, ukHave: 'у вас', ruHave: 'у вас', ukNeed: 'вам', ruNeed: 'вам', pk: 'p' },
   { id: 'sie6', de: 'sie (вони)', deS: 'sie', uk: 'Вони', ru: 'Они', ukL: 'вони', ruL: 'они', idx: 5, ukHave: 'у них', ruHave: 'у них', ukNeed: 'їм', ruNeed: 'им', pk: 'p' },
-  { id: 'Sie', de: 'Sie', deS: 'Sie', uk: 'Ви', ru: 'Вы', ukL: 'ви', ruL: 'вы', idx: 5, ukHave: 'у Вас', ruHave: 'у Вас', ukNeed: 'Вам', ruNeed: 'Вам', pk: 'p' },
-  { id: 'man', de: 'man', deS: 'man', uk: 'Тут', ru: 'Тут', ukL: 'тут', ruL: 'тут', idx: 5, ukHave: 'у людей', ruHave: 'у людей', ukNeed: 'тут', ruNeed: 'тут', pk: 'p', man: 1 },
+  { id: 'Sie', de: 'Sie', deS: 'Sie', uk: 'Ви', ru: 'Вы', ukL: 'ви', ruL: 'вы', idx: 5, idxTr: 4, ukHave: 'у Вас', ruHave: 'у Вас', ukNeed: 'Вам', ruNeed: 'Вам', pk: 'p' },
+  { id: 'man', de: 'man', deS: 'man', uk: 'Тут', ru: 'Тут', ukL: 'тут', ruL: 'тут', idx: 2, idxTr: 5, ukHave: 'у людей', ruHave: 'у людей', ukNeed: 'тут', ruNeed: 'тут', pk: 'p' },
 ]
 
 // ---------- ІМЕННИКИ ----------
@@ -90,6 +92,9 @@ export type CNoun = {
   ruBe: string
   /** рід ПЕРЕКЛАДУ — для узгодження прикметника й «був/буде» */
   g: GN
+  /** рід російського перекладу, коли він відрізняється від g
+   *  (zeit: час m → время n; kind, stadt, kaffee → m у російській) */
+  gRu?: GN
   /** «потрібен час / нужна книга» — для brauchen */
   ukNeed: string
   ruNeed: string
@@ -101,7 +106,7 @@ export const NOUNS_C: CNoun[] = [
     ukBe: 'був день', ruBe: 'был день', g: 'm', ukNeed: 'потрібен день', ruNeed: 'нужен день' },
   { id: 'zeit', art: 'die', de: 'Zeit', deNp: 'die Zeit', akk: 'die Zeit', kein: 'keine Zeit', habNp: 'Zeit',
     uk: 'час', ru: 'время', ukAkk: 'час', ruAkk: 'время', ukGen: 'часу', ruGen: 'времени',
-    ukBe: 'був час', ruBe: 'было время', g: 'm', ukNeed: 'потрібен час', ruNeed: 'нужно время' },
+    ukBe: 'був час', ruBe: 'было время', g: 'm', gRu: 'n', ukNeed: 'потрібен час', ruNeed: 'нужно время' },
   { id: 'haus', art: 'das', de: 'Haus', deNp: 'das Haus', akk: 'das Haus', kein: 'kein Haus', habNp: 'ein Haus',
     uk: 'дім', ru: 'дом', ukAkk: 'дім', ruAkk: 'дом', ukGen: 'дому', ruGen: 'дома',
     ukBe: 'був дім', ruBe: 'был дом', g: 'm', ukNeed: 'потрібен дім', ruNeed: 'нужен дом' },
@@ -110,7 +115,7 @@ export const NOUNS_C: CNoun[] = [
     ukBe: 'була книга', ruBe: 'была книга', g: 'f', ukNeed: 'потрібна книга', ruNeed: 'нужна книга' },
   { id: 'kind', art: 'das', de: 'Kind', deNp: 'das Kind', akk: 'das Kind', kein: 'kein Kind', habNp: 'ein Kind',
     uk: 'дитина', ru: 'ребёнок', ukAkk: 'дитину', ruAkk: 'ребёнка', ukGen: 'дитини', ruGen: 'ребёнка',
-    ukBe: 'була дитина', ruBe: 'был ребёнок', g: 'f', ukNeed: 'потрібна дитина', ruNeed: 'нужен ребёнок' },
+    ukBe: 'була дитина', ruBe: 'был ребёнок', g: 'f', gRu: 'm', ukNeed: 'потрібна дитина', ruNeed: 'нужен ребёнок' },
   { id: 'arbeit', art: 'die', de: 'Arbeit', deNp: 'die Arbeit', akk: 'die Arbeit', kein: 'keine Arbeit', habNp: 'Arbeit',
     uk: 'робота', ru: 'работа', ukAkk: 'роботу', ruAkk: 'работу', ukGen: 'роботи', ruGen: 'работы',
     ukBe: 'була робота', ruBe: 'была работа', g: 'f', ukNeed: 'потрібна робота', ruNeed: 'нужна работа' },
@@ -122,10 +127,10 @@ export const NOUNS_C: CNoun[] = [
     ukBe: 'був друг', ruBe: 'был друг', g: 'm', ukNeed: 'потрібен друг', ruNeed: 'нужен друг' },
   { id: 'stadt', art: 'die', de: 'Stadt', deNp: 'die Stadt', akk: 'die Stadt', kein: 'keine Stadt', habNp: null,
     uk: 'місто', ru: 'город', ukAkk: 'місто', ruAkk: 'город', ukGen: 'міста', ruGen: 'города',
-    ukBe: 'було місто', ruBe: 'был город', g: 'n', ukNeed: 'потрібне місто', ruNeed: 'нужен город' },
+    ukBe: 'було місто', ruBe: 'был город', g: 'n', gRu: 'm', ukNeed: 'потрібне місто', ruNeed: 'нужен город' },
   { id: 'kaffee', art: 'der', de: 'Kaffee', deNp: 'der Kaffee', akk: 'den Kaffee', kein: 'kein Kaffee', habNp: 'Kaffee',
     uk: 'кава', ru: 'кофе', ukAkk: 'каву', ruAkk: 'кофе', ukGen: 'кави', ruGen: 'кофе',
-    ukBe: 'була кава', ruBe: 'был кофе', g: 'f', ukNeed: 'потрібна кава', ruNeed: 'нужен кофе' },
+    ukBe: 'була кава', ruBe: 'был кофе', g: 'f', gRu: 'm', ukNeed: 'потрібна кава', ruNeed: 'нужен кофе' },
   { id: 'wasser', art: 'das', de: 'Wasser', deNp: 'das Wasser', akk: 'das Wasser', kein: 'kein Wasser', habNp: 'Wasser',
     uk: 'вода', ru: 'вода', ukAkk: 'воду', ruAkk: 'воду', ukGen: 'води', ruGen: 'воды',
     ukBe: 'була вода', ruBe: 'была вода', g: 'f', ukNeed: 'потрібна вода', ruNeed: 'нужна вода' },
@@ -530,9 +535,10 @@ function buildSein(nId: string, aId: string, tense: Tense, neg: boolean): Built 
   const a = adj(aId)
   if (!n || !a) throw new Error('sein: потрібні іменник і прикметник')
   const gUk = n.g
+  const gRu = n.gRu ?? n.g // рід російського перекладу (H3)
   const adjUk = a.uk[gUk]
-  const adjRu = a.ru[gUk]
-  const adjRuF = tense === 'zukunft' ? ruInstr(a.ru[gUk], gUk) : adjRu
+  const adjRu = a.ru[gRu]
+  const adjRuF = tense === 'zukunft' ? ruInstr(a.ru[gRu], gRu) : adjRu
   let de: string
   let uk: string
   let ru: string
@@ -543,11 +549,11 @@ function buildSein(nId: string, aId: string, tense: Tense, neg: boolean): Built 
   } else if (tense === 'vergangen') {
     de = `${cap(n.deNp)} war ${neg ? 'nicht ' : ''}${a.de}.`
     uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${WAS_UK[gUk]} ${adjUk}.`
-    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${WAS_RU[gUk]} ${adjRu}.`
+    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${WAS_RU[gRu]} ${adjRu}.`
   } else {
     de = `${cap(n.deNp)} wird ${neg ? 'nicht ' : ''}${a.de} sein.`
     uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${BE_FUT_UK[gUk]} ${adjUk}.`
-    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${BE_FUT_RU[gUk]} ${adjRuF}.`
+    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${BE_FUT_RU[gRu]} ${adjRuF}.`
   }
   const notes: { uk: string; ru: string }[] = [
     { uk: 'Прикметник після sein не відмінюється — просто «ist schön».', ru: 'Прилагательное после sein не склоняется — просто «ist schön».' },
@@ -590,7 +596,7 @@ function buildHaben(pId: string, nId: string, tense: Tense, neg: boolean): Built
   } else {
     de = `${cap(p.deS)} ${WERDEN[p.idx]} ${obj} haben.`
     uk = neg ? `${cap(p.ukHave)} не буде ${n.ukGen}.` : `${cap(p.ukHave)} ${BE_FUT_UK[n.g]} ${n.uk}.`
-    ru = neg ? `${cap(p.ruHave)} не будет ${n.ruGen}.` : `${cap(p.ruHave)} ${BE_FUT_RU[n.g]} ${n.ru}.`
+    ru = neg ? `${cap(p.ruHave)} не будет ${n.ruGen}.` : `${cap(p.ruHave)} ${BE_FUT_RU[n.gRu ?? n.g]} ${n.ru}.`
   }
   const notes: { uk: string; ru: string }[] = [
     { uk: 'Кажуть «у мене є…», а в німецькій підмет — ich: ich habe …', ru: 'Говорят «у меня есть…», а в немецком подлежащее — ich: ich habe …' },
@@ -622,6 +628,8 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   const ruTm = t.first ? '' : ` ${t.ru}`
   const su = subjUk(p)
   const sr = subjRu(p)
+  // переклад відмінюється за своїм індексом (man → множина, Sie → «ви»)
+  const trIdx = p.idxTr ?? p.idx
   let de: string
   let uk: string
   let ru: string
@@ -631,8 +639,8 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   const nichtEnd = neg && definite
   if (tense === 'praesens') {
     de = `${cap(p.deS)} ${v.forms[p.idx]} ${t.de} ${objDe}${nichtEnd ? ' nicht' : ''}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[p.idx] ?? ''} ${ukObj}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[p.idx] ?? ''} ${ruObj}.`
+    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''} ${ukObj}.`
+    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''} ${ruObj}.`
   } else if (tense === 'vergangen') {
     const aux = v.aux === 'sein' ? SEIN_AUX[p.idx] : HABEN_AUX[p.idx]
     de = `${cap(p.deS)} ${aux} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.part}.`
@@ -642,8 +650,8 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
     ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruV} ${ruObj}.`
   } else {
     de = `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.inf}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[p.idx] ?? ''} ${ukObj}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, p.idx)} ${ruObj}.`
+    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''} ${ukObj}.`
+    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)} ${ruObj}.`
   }
   const notes: { uk: string; ru: string }[] = []
   if (tense === 'praesens')
@@ -680,10 +688,11 @@ function buildNeed(pId: string, vId: string, nId: string, tense: Tense, neg: boo
   const np = v.obj?.find((x) => x.id === nId)?.np ?? n.de
   const keinAkk = n.art === 'der' ? 'keinen' : n.art === 'die' ? 'keine' : 'kein'
   const g = n.g
+  const gRu = n.gRu ?? n.g
   const beUk = WAS_UK[g]
-  const beRu = WAS_RU[g]
+  const beRu = WAS_RU[gRu]
   const futUk = BE_FUT_UK[g]
-  const futRu = BE_FUT_RU[g]
+  const futRu = BE_FUT_RU[gRu]
   let de: string
   let uk: string
   let ru: string
@@ -730,21 +739,23 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, neg: boo
   const ruTm = t.first ? '' : ` ${t.ru}`
   const su = subjUk(p)
   const sr = subjRu(p)
+  // переклад відмінюється за своїм індексом (man → множина, Sie → «ви»)
+  const trIdx = p.idxTr ?? p.idx
   let de: string
   let uk: string
   let ru: string
   if (tense === 'praesens') {
     de = `${cap(p.deS)} ${v.forms[p.idx]} ${t.de}${neg ? ' nicht' : ''}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[p.idx] ?? ''}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[p.idx] ?? ''}.`
+    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''}.`
+    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''}.`
   } else if (tense === 'vergangen') {
     de = `${cap(p.deS)} ${SEIN_AUX[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.part}.`
     uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${ukPastForm(v.ukPastM ?? '', p.pk)}.`
     ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruPastForm(v.ruPastM ?? '', p.pk)}.`
   } else {
     de = `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.inf}.`
-    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[p.idx] ?? ''}.`
-    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, p.idx)}.`
+    uk = `${ukT}${cap(su)}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''}.`
+    ru = `${ruT}${cap(sr)}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)}.`
   }
   const notes: { uk: string; ru: string }[] = []
   if (tense === 'praesens')
