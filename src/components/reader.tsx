@@ -357,7 +357,7 @@ function WordSheet({ hit, onClose }: { hit: Hit; onClose: () => void }) {
               <ArtChip art={e.art} />
               {e.pl && (
                 <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500">
-                  die {e.pl}
+                  {e.pl === '-' ? L('лише однина', 'только ед. число') : `die ${e.pl}`}
                 </span>
               )}
             </div>
