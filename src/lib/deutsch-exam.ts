@@ -28,8 +28,6 @@ export interface ExamQ {
   part: 1 | 2 | 3 | 4 | 5
   /** Питання (німецьке слово/речення або переклад) */
   prompt: string
-  /** Hören: німецький текст сховано — тільки озвучка */
-  hidePrompt?: boolean
   options: string[]
   correct: number
   /** Показувати кнопку озвучки біля питання */
@@ -286,7 +284,6 @@ export const GRAM_BANK: Record<ExamLevel, GramItem[]> = {
   ],
 }
 
-/** Питання на форми дієслів (Präsens, для B1 — і Präteritum) */
 /** Питання на Präsens із конкретної пари (дієслово, особа) */
 function verbQPres(v: Verb, pi: number): ExamQ | null {
   const correct = v.forms[pi]
@@ -384,7 +381,6 @@ function hearQ(a: AW, pool: AW[], t: (b: Bi) => string): ExamQ | null {
   return {
     part: 4,
     prompt: ex.de,
-    hidePrompt: true,
     options: built.opts,
     correct: built.correct,
     deAnswer: ex.de,
