@@ -5,6 +5,7 @@
 // в ru-полях — українських (Ї, І, Є, Ґ та малих).
 // ============================================================
 import { TOPICS, ALL_WORDS, NOUNS, TOTAL_WORDS, displayDe, wordKey, isPhraseTopic, type Level } from '../src/lib/deutsch-data'
+import { TAB_TOTALS, BOOK_INDEX } from '../src/lib/deutsch-totals'
 import { EXAMPLES, EXAMPLES_COUNT } from '../src/lib/deutsch-examples'
 import { VERBS, PRONOUNS, GRAMMAR } from '../src/lib/deutsch-grammar'
 import { BOOKS, BASE_GLOSSARY, bookParas, tokenize, lookupAt } from '../src/lib/deutsch-books'
@@ -828,6 +829,35 @@ console.log(
   `Мова наскрізь: GRAMMAR/PRON_TABLES на Bi ✓ · possessive-map ${biCells15}/7 двомовних клітинок ✓ ·` +
     ` L2 конструктора («Сьогодні я…») ✓`,
 )
+
+
+console.log('\n16. Бейджі вкладок: TAB_TOTALS відповідають фактичним обсягам (F/L9)')
+{
+  const checks16: [string, number, number][] = [
+    ['words', TAB_TOTALS.words, TOTAL_WORDS],
+    ['nouns', TAB_TOTALS.nouns, NOUNS.length],
+    ['verbs', TAB_TOTALS.verbs, VERBS.length],
+    ['modal', TAB_TOTALS.modal, MODALS.length],
+    ['pronouns', TAB_TOTALS.pronouns, PRON_TOTAL],
+    ['preps', TAB_TOTALS.preps, PREP_TOTAL],
+    ['idioms', TAB_TOTALS.idioms, IDIOM_TOTAL],
+    ['grammar', TAB_TOTALS.grammar, GRAMMAR.length],
+    ['books', TAB_TOTALS.books, BOOKS.length],
+  ]
+  for (const [k16, badge16, fact16] of checks16)
+    if (badge16 !== fact16)
+      fail(`F/L9: бейдж вкладки ${k16} = ${badge16}, а фактично ${fact16} — оновіть deutsch-totals.ts`)
+  if (BOOK_INDEX.length !== BOOKS.length) fail(`F/L9: BOOK_INDEX має ${BOOK_INDEX.length} книжок, а фактично ${BOOKS.length}`)
+  for (const [i16, bi16] of BOOK_INDEX.entries()) {
+    const b16 = BOOKS[i16]
+    if (!b16 || b16.id !== bi16.id || b16.chapters.length !== bi16.chapters)
+      fail(`F/L9: BOOK_INDEX[${i16}] не відповідає книжці «${bi16.id}» — оновіть deutsch-totals.ts`)
+  }
+  console.log('Індекс книжок: ' + BOOK_INDEX.map((b) => `${b.id}:${b.chapters}`).join(' · ') + ' ✓')
+  console.log(
+    'Бейджі: ' + checks16.map(([k, b]) => `${k}=${b}`).join(' · ') + ' ✓',
+  )
+}
 
 console.log(errors === 0 ? '\nOK — усі перевірки пройдено ✔' : `\nПОМИЛОК: ${errors} ✘`)
 if (errors > 0) process.exit(1)
