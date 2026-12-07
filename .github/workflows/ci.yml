@@ -1,0 +1,37 @@
+# Перевірка кожного коміта: типи, лінт, тести даних і екзамену, production-збірка.
+# Деплой у Vercel окремий — збірка тут перешкоджає злиттю зламаного коду (дефект L8).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Залежності
+        run: bun install --frozen-lockfile
+
+      - name: Типи (tsc --noEmit)
+        run: bunx tsc --noEmit
+
+      - name: Лінт (eslint)
+        run: bun run lint
+
+      # саме `run` — package.json-скрипт (test-deutsch + test-exam),
+      # а не вбудований bun-раннер тестів
+      - name: Тести даних і екзамену
+        run: bun run test
+
+      - name: Production-збірка (next build)
+        run: bun run build
