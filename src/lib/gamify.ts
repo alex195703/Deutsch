@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { Bi } from './i18n'
 import { TOPICS, wordKey, type Level } from './deutsch-data'
-import { BOOKS } from './deutsch-books'
+import { BOOK_INDEX } from './deutsch-totals'
 
 // ---------- РАНГИ (траєкторія навчання) ----------
 
@@ -232,11 +232,11 @@ export function sanitizeGamifyState(data: unknown): GamifyState {
 function migrateBookDones(s: GamifyState): GamifyState {
   const seen = new Set(s.chapters)
   const add: string[] = []
-  for (const b of BOOKS) {
+  for (const b of BOOK_INDEX) {
     const doneKey = `${b.id}/DONE`
     if (seen.has(doneKey)) continue
     let all = true
-    for (let i = 0; i < b.chapters.length; i++) if (!seen.has(`${b.id}/${i}`)) { all = false; break }
+    for (let i = 0; i < b.chapters; i++) if (!seen.has(`${b.id}/${i}`)) { all = false; break }
     if (all) add.push(doneKey)
   }
   return add.length ? { ...s, chapters: [...s.chapters, ...add] } : s
