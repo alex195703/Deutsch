@@ -750,7 +750,7 @@ export const GRAMMAR: GrammarCard[] = [
     },
     tables: [
       {
-        head: [{ uk: 'Присутній', ru: 'Настоящее' }, { uk: 'Минуле (ich/er)', ru: 'Прошедшее (ich/er)' }, { uk: 'Значення', ru: 'Значение' }],
+        head: [{ uk: 'Теперішній', ru: 'Настоящее' }, { uk: 'Минуле (ich/er)', ru: 'Прошедшее (ich/er)' }, { uk: 'Значення', ru: 'Значение' }],
         rows: [
           ['können', 'konnte', { uk: 'міг', ru: 'мог' }],
           ['müssen', 'musste', { uk: 'мусив', ru: 'должен был' }],
@@ -995,7 +995,7 @@ export const GRAMMAR: GrammarCard[] = [
           [{ uk: 'des + -s (чол./сер. іменник)', ru: 'des + -s (муж./сред. существительное)' }, 'das Auto des Vaters'],
           [{ uk: 'der (жін.)', ru: 'der (жен.)' }, 'die Tasche der Frau'],
           [{ uk: 'der (множ.)', ru: 'der (мн.)' }, 'die Meinung der Leute'],
-          ['imens: eines/einer', 'die Farbe eines Hauses'],
+          [{ uk: 'eines/einer (неозначений артикль)', ru: 'eines/einer (неопределённый артикль)' }, 'die Farbe eines Hauses'],
         ],
       },
       {
