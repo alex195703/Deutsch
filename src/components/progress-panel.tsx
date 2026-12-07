@@ -40,7 +40,7 @@ function fmtDate(iso: string): string {
 export function ProgressTab({ map, importMap }: { map: ProgressMap; importMap: (m: ProgressMap) => void }) {
   const L = useL()
   const B = useBi()
-  const { s, snap, rank, next, justUnlocked } = useGamify()
+  const { s, snap, rank, next } = useGamify()
 
   const answers = snap.ansC + s.ansW
   const accuracy = answers ? Math.round((snap.ansC / answers) * 100) : 0
@@ -192,7 +192,8 @@ export function ProgressTab({ map, importMap }: { map: ProgressMap; importMap: (
         </div>
       </section>
 
-      {justUnlocked.length > 0 && <AchievementToast />}
+      {/* Тости досягнень рендерить page.tsx глобально — дубль тут показував
+          їх двічі на цій вкладці (дефект L5) */}
     </div>
   )
 }
