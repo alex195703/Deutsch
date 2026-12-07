@@ -17,31 +17,40 @@
 // читання — таймер 20 хв, розбір помилок) і Прогрес (ранги
 // A1.1→B1.3, XP, траєкторія тем і досягнення — gamify.ts).
 // Прогрес — у браузері (localStorage), вибір мови — лише в
-// адресі (?lang).
+// адресі (?lang). Важкі вкладки завантажуються ліниво — див. імпорти.
 // ============================================================
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { LangSwitch, useL, useTitle } from '@/lib/i18n'
-import { NOUNS, TOTAL_WORDS } from '@/lib/deutsch-data'
-import { GRAMMAR, VERBS } from '@/lib/deutsch-grammar'
+import { TAB_TOTALS } from '@/lib/deutsch-totals'
 import { useProgress } from '@/lib/trainer'
 import { useGamify } from '@/lib/gamify'
-import { BOOKS } from '@/lib/deutsch-books'
+import { AchievementToast, ProgressTab } from '@/components/progress-panel'
 import { CardsTab, WordsTab } from '@/components/words-cards'
-import { ArticlesTab, QuizTab, VerbsTab } from '@/components/drills'
-import { ModalTab } from '@/components/modal-verbs'
-import { MODAL_TOTAL } from '@/lib/deutsch-modal'
-import { GrammarTab } from '@/components/grammar'
-import { BooksTab } from '@/components/reader'
-import { ProgressTab, AchievementToast } from '@/components/progress-panel'
-import { PhrasesTab } from '@/components/phrases-live'
-import { BuilderTab } from '@/components/builder-tab'
-import { PronounsTab } from '@/components/pronouns-tab'
-import { PrepsTab } from '@/components/preps-tab'
-import { ExamTab } from '@/components/exam-tab'
-import { IDIOM_TOTAL } from '@/lib/deutsch-idioms'
-import { PRON_TOTAL } from '@/lib/deutsch-pronouns'
-import { PREP_TOTAL } from '@/lib/deutsch-preps'
+
+// Ліниві вкладки (напрямок F, дефект L9): кожна — окремий чанк і
+// завантажується на перший клік, а не разом зі сторінкою. У першому
+// завантаженні лишаються лише словник («Слова»), легкі «Картки»,
+// панель прогресу і шапка; числа-бейджі вкладок беруться з
+// deutsch-totals.ts, щоб не тягнути словники заради довжин масивів.
+const TabLoader = () => (
+  <div className="flex min-h-64 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-400">
+    …
+  </div>
+)
+
+const QuizTab = dynamic(() => import('@/components/drills').then((m) => m.QuizTab), { loading: TabLoader })
+const ArticlesTab = dynamic(() => import('@/components/drills').then((m) => m.ArticlesTab), { loading: TabLoader })
+const VerbsTab = dynamic(() => import('@/components/drills').then((m) => m.VerbsTab), { loading: TabLoader })
+const ModalTab = dynamic(() => import('@/components/modal-verbs').then((m) => m.ModalTab), { loading: TabLoader })
+const PronounsTab = dynamic(() => import('@/components/pronouns-tab').then((m) => m.PronounsTab), { loading: TabLoader })
+const PrepsTab = dynamic(() => import('@/components/preps-tab').then((m) => m.PrepsTab), { loading: TabLoader })
+const PhrasesTab = dynamic(() => import('@/components/phrases-live').then((m) => m.PhrasesTab), { loading: TabLoader })
+const BuilderTab = dynamic(() => import('@/components/builder-tab').then((m) => m.BuilderTab), { loading: TabLoader })
+const GrammarTab = dynamic(() => import('@/components/grammar').then((m) => m.GrammarTab), { loading: TabLoader })
+const BooksTab = dynamic(() => import('@/components/reader').then((m) => m.BooksTab), { loading: TabLoader })
+const ExamTab = dynamic(() => import('@/components/exam-tab').then((m) => m.ExamTab), { loading: TabLoader })
 
 type Tab = 'words' | 'cards' | 'quiz' | 'articles' | 'verbs' | 'modal' | 'pronouns' | 'preps' | 'phrases' | 'builder' | 'grammar' | 'books' | 'exam' | 'progress'
 
@@ -97,18 +106,18 @@ export default function DeutschTrainer() {
   const [tab, setTab] = useState<Tab>('words')
 
   const TABS: { id: Tab; label: string }[] = [
-    { id: 'words', label: `📚 ${L('Слова', 'Слова')} ${TOTAL_WORDS}` },
+    { id: 'words', label: `📚 ${L('Слова', 'Слова')} ${TAB_TOTALS.words}` },
     { id: 'cards', label: `🃏 ${L('Картки', 'Карточки')}` },
     { id: 'quiz', label: `🎯 ${L('Вікторина', 'Викторина')}` },
-    { id: 'articles', label: `🚦 ${L('Артиклі', 'Артикли')} ${NOUNS.length}` },
-    { id: 'verbs', label: `⚡ ${L('Дієслова', 'Глаголы')} ${VERBS.length}` },
-    { id: 'modal', label: `🗝️ ${L('Модальні', 'Модальные')} ${MODAL_TOTAL}` },
-    { id: 'pronouns', label: `👥 ${L('Займенники', 'Местоимения')} ${PRON_TOTAL}` },
-    { id: 'preps', label: `🔗 ${L('Прийменники', 'Предлоги')} ${PREP_TOTAL}` },
-    { id: 'phrases', label: `🗣️ ${L('Живі фрази', 'Живые фразы')} ${IDIOM_TOTAL}` },
+    { id: 'articles', label: `🚦 ${L('Артиклі', 'Артикли')} ${TAB_TOTALS.nouns}` },
+    { id: 'verbs', label: `⚡ ${L('Дієслова', 'Глаголы')} ${TAB_TOTALS.verbs}` },
+    { id: 'modal', label: `🗝️ ${L('Модальні', 'Модальные')} ${TAB_TOTALS.modal}` },
+    { id: 'pronouns', label: `👥 ${L('Займенники', 'Местоимения')} ${TAB_TOTALS.pronouns}` },
+    { id: 'preps', label: `🔗 ${L('Прийменники', 'Предлоги')} ${TAB_TOTALS.preps}` },
+    { id: 'phrases', label: `🗣️ ${L('Живі фрази', 'Живые фразы')} ${TAB_TOTALS.idioms}` },
     { id: 'builder', label: `🧩 ${L('Конструктор', 'Конструктор')}` },
-    { id: 'grammar', label: `📖 ${L('Граматика', 'Грамматика')} ${GRAMMAR.length}` },
-    { id: 'books', label: `📕 ${L('Читанка', 'Книги')} ${BOOKS.length}` },
+    { id: 'grammar', label: `📖 ${L('Граматика', 'Грамматика')} ${TAB_TOTALS.grammar}` },
+    { id: 'books', label: `📕 ${L('Читанка', 'Книги')} ${TAB_TOTALS.books}` },
     { id: 'exam', label: `🎓 ${L('Екзамен', 'Экзамен')}` },
     { id: 'progress', label: `🏆 ${L('Прогрес', 'Прогресс')}` },
   ]
@@ -137,7 +146,7 @@ export default function DeutschTrainer() {
             )}
           </p>
           <p className="mt-2 text-xs font-semibold text-emerald-700">
-            ✅ {learnedCount} / {TOTAL_WORDS} {L('слів позначено вивченими', 'слов помечено выученными')}
+            ✅ {learnedCount} / {TAB_TOTALS.words} {L('слів позначено вивченими', 'слов помечено выученными')}
           </p>
           <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
             {rank.emoji} {rank.de} · {g.xp} XP · <span title={L('Серія днів підряд', 'Серия дней подряд')}>🔥 {snap.streakDays}</span>
