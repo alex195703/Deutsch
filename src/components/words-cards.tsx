@@ -85,7 +85,7 @@ export function WordsTab({ map, setLearned, resetAll, learnedCount }: {
                     <span className="flex-1 text-base font-semibold text-zinc-600">{T(w)}</span>
                     {w.pl && (
                       <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500">
-                        die {w.pl}
+                        {w.pl === '-' ? L('лише однина', 'только ед. число') : `die ${w.pl}`}
                       </span>
                     )}
                     <button
@@ -238,12 +238,20 @@ export function CardsTab({ map, setLearned }: {
         </label>
       </div>
 
-      {/* Картка */}
-      <button
-        type="button"
+      {/* Картка — div з роллю кнопки: всередині живі кнопки озвучки,
+          а <button> всередині <button> — невалідний HTML (дефект L4) */}
+      <div
         onClick={() => setFlipped((f) => !f)}
-        className="flex min-h-56 w-full cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-zinc-800 bg-white p-8 text-center shadow-md transition-colors hover:bg-zinc-50"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setFlipped((f) => !f)
+          }
+        }}
+        role="button"
+        tabIndex={0}
         aria-live="polite"
+        className="flex min-h-56 w-full cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-zinc-800 bg-white p-8 text-center shadow-md transition-colors hover:bg-zinc-50"
       >
         {!flipped ? (
           <>
@@ -259,7 +267,9 @@ export function CardsTab({ map, setLearned }: {
             <span className="text-3xl font-black text-emerald-700">{T(w)}</span>
             {w.pl && (
               <span className="mt-2 font-mono text-sm text-zinc-500">
-                {L('множина', 'множественное число')}: die {w.pl}
+                {w.pl === '-'
+                  ? L('лише однина', 'только ед. число')
+                  : `${L('множина', 'множественное число')}: die ${w.pl}`}
               </span>
             )}
             {w.ex && (
@@ -275,7 +285,7 @@ export function CardsTab({ map, setLearned }: {
             </span>
           </>
         )}
-      </button>
+      </div>
 
       {/* Керування */}
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
