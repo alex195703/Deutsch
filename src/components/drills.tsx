@@ -126,6 +126,7 @@ function buildRound(pool: { topic: Topic; word: Word }[], n = 10): Q[] {
 
 export function QuizTab({ record }: { record: RecordFn }) {
   const L = useL()
+  const B = useBi()
   const T = useTr()
   const [level, setLevel] = useState<LevelFilter>('all')
   const [scope, setScope] = useState('all')
@@ -255,7 +256,7 @@ export function QuizTab({ record }: { record: RecordFn }) {
                     <SpeakBtn text={q.word.ex.de} className="h-6 w-6 align-middle text-sm" />
                     <br />
                     <span className="text-zinc-400">
-                      {q.word.ex.uk} / {q.word.ex.ru}
+                      {B({ uk: q.word.ex.uk, ru: q.word.ex.ru })}
                     </span>
                   </p>
                 )}
@@ -287,6 +288,7 @@ type AQ = { word: Word; topicId: string; options?: string[] }
 export function ArticlesTab({ record }: { record: RecordFn }) {
   const L = useL()
   const T = useTr()
+  const B = useBi()
   const [level, setLevel] = useState<LevelFilter>('all')
   const [mode, setMode] = useState<'art' | 'plural'>('art')
   const [round, setRound] = useState<AQ[] | null>(null)
@@ -471,13 +473,17 @@ export function ArticlesTab({ record }: { record: RecordFn }) {
                 {q.options ? (
                   <p className="text-sm text-zinc-600">
                     <span className="font-bold text-emerald-700">{q.word.art} {q.word.de}</span>
-                    <span className="ml-2 font-mono text-xs text-zinc-500">Pl: die {q.word.pl}</span>
+                    <span className="ml-2 font-mono text-xs text-zinc-500">
+                      {q.word.pl === '-' ? `Pl: ${L('лише однина', 'только ед. число')}` : `Pl: die ${q.word.pl}`}
+                    </span>
                   </p>
                 ) : (
                 <p className="text-sm text-zinc-600">
                   <span className="font-bold text-emerald-700">{q.word.art} {q.word.de}</span>
                   {q.word.pl && (
-                    <span className="ml-2 font-mono text-xs text-zinc-500">die {q.word.pl}</span>
+                    <span className="ml-2 font-mono text-xs text-zinc-500">
+                      {q.word.pl === '-' ? L('лише однина', 'только ед. число') : `die ${q.word.pl}`}
+                    </span>
                   )}
                 </p>
                 )}
@@ -487,7 +493,7 @@ export function ArticlesTab({ record }: { record: RecordFn }) {
                     <SpeakBtn text={q.word.ex.de} className="h-6 w-6 align-middle text-sm" />
                     <br />
                     <span className="text-zinc-400">
-                      {q.word.ex.uk} / {q.word.ex.ru}
+                      {B({ uk: q.word.ex.uk, ru: q.word.ex.ru })}
                     </span>
                   </p>
                 )}
@@ -557,6 +563,7 @@ function buildVerbRound(n = 8, kind: VKind = 'praesens'): VQ[] {
 
 export function VerbsTab({ record }: { record: RecordFn }) {
   const L = useL()
+  const B = useBi()
   const T = useTr()
   const [mode, setMode] = useState<'drill' | 'table'>('drill')
   const [tense, setTense] = useState<VKind>('praesens')
@@ -682,7 +689,7 @@ export function VerbsTab({ record }: { record: RecordFn }) {
                     : <><span className="text-sky-700">{q.verb.inf}</span> → …</>}
               </p>
               <p className="mt-1 text-sm font-semibold text-zinc-500">
-                {q.verb.uk} / {q.verb.ru}
+                {B(q.verb)}
               </p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {q.options.map((opt) => {
@@ -740,7 +747,7 @@ export function VerbsTab({ record }: { record: RecordFn }) {
                   </p>
                   {q.verb.note && (
                     <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                      💡 {q.verb.note.uk} / {q.verb.note.ru}
+                      💡 {B(q.verb.note)}
                     </p>
                   )}
                   <button
@@ -780,7 +787,7 @@ export function VerbsTab({ record }: { record: RecordFn }) {
                 <span className="text-sky-700">{verb.inf}</span>
               </h3>
               <span className="text-sm font-semibold text-zinc-500">
-                — {verb.uk} / {verb.ru}
+                — {B(verb)}
               </span>
               <SpeakBtn text={verb.inf} />
             </div>
@@ -817,7 +824,7 @@ export function VerbsTab({ record }: { record: RecordFn }) {
             </table>
             {verb.note && (
               <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
-                💡 {verb.note.uk} / {verb.note.ru}
+                💡 {B(verb.note)}
               </p>
             )}
           </div>
