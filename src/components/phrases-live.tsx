@@ -102,10 +102,18 @@ function CardsView({ items, done, setLearned, again }: {
       <p className="mb-2 text-center text-xs font-bold uppercase tracking-wide text-zinc-400">
         {items.length - queue.length} / {items.length} · ✓ {done} · {L('залишилось', 'осталось')} {queue.length}
       </p>
-      <button
-        type="button"
+      {/* div з роллю кнопки: всередині кнопка озвучки — <button> у <button> невалідний (L4) */}
+      <div
         onClick={() => setOpen((o) => !o)}
-        className="w-full rounded-3xl border-2 border-zinc-800 bg-white p-8 text-center shadow-md transition-shadow hover:shadow-lg"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setOpen((o) => !o)
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        className="w-full cursor-pointer rounded-3xl border-2 border-zinc-800 bg-white p-8 text-center shadow-md transition-shadow hover:shadow-lg"
       >
         <p className="text-2xl font-black leading-snug text-zinc-900">{item.de}</p>
         <div className="mt-2 flex justify-center">
@@ -121,7 +129,7 @@ function CardsView({ items, done, setLearned, again }: {
             {L('торкни, щоб перевірити себе', 'коснись, чтобы проверить себя')}
           </p>
         )}
-      </button>
+      </div>
       {open && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
