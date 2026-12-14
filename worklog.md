@@ -1,3 +1,12 @@
+## Task ID 16 — Конструктор: форма питання Ja/Nein-Frage (2026-12-14)
+
+- НОВЕ: третя форма речення «питання» (Ja/Nein-Frage — дієслово на 1-му місці) поруч зі ствердженням/запереченням в усіх 5 схемах двигуна: P1 sein (Ist der Kaffee gut? / War … ? / Wird … sein?), P2 haben (Habe ich Zeit? / Hatte … ? / Werde … haben?), P3 перехідні (Lese ich heute das Buch? — у Perfekt на 1-му місці aux, у Futur — werde), P3b brauchen (Brauche ich Zeit?), P4 рух (Geht er heute? / Ist er gestern gegangen?). Питання не комбінується із запереченням (рівень A1).
+- Переклад uk/ru: порядок слів не змінюється — лише знак «?» + спільне пояснення Q_NOTE про інверсію (Ja/Nein-Frage) у notes; фікс L2 (мала літера підмета після часової обставини) діє і в питаннях.
+- src/lib/deutsch-builder.ts: тип SentenceForm ('pos'|'neg'|'quest'), поле Built.form, у BuildInput і всіх builder'ах параметр form замість neg; tokensOf (токени без .?!); randomBuilt дає ~30 % питань; gRu/idxTr (H3/L2) повністю збережені — фічу злито поверх «Напряму F» (клон head 90e0e9396e).
+- src/components/builder-tab.tsx: три чіпи форми ✓ ствердження / ✗ заперечення / ❓ питання; у «Тренувати» для питань підказка «❓ Це питання (Ja/Nein-Frage)…».
+- scripts/test-deutsch.ts: +20 точкових eq для питань (усі схеми × часи, Sie-форма, uk/ru-переклади), матриця розширена до трьох форм — ~9 тис. речень (3 тис. питань) з інваріантами: «?» наприкінці, без nicht/kein у питанні, переклад із «?», Q_NOTE на місці; randomBuilt 60 спроб.
+- Перевірки: bun run test OK, tsc --noEmit OK, eslint OK, next build OK (повний локальний прогін CI перед пушем).
+
 ## Task ID 15 — Розділ «Модальні дієслова» (2026-11-09)
 
 - Локальна копія після збою пісочниці відкотилася до старого стану → синхронізовано з GitHub (head 550f4adc): фрази вже 153/12 груп, конструктор 16/18/16/11 — розширення виконано раніше.

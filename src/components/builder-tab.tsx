@@ -4,10 +4,11 @@
 // ВКЛАДКА «МОВНИЙ КОНСТРУКТОР».
 // Два режими:
 //   🛠 Збирати — обираєш слово з кожної групи (займенник,
-//      дієслово, іменник/прикметник), час і тон — двигун
-//      збирає правильне речення + переклад + пояснення.
+//      дієслово, іменник/прикметник), час і форму (ствердження /
+//      заперечення / питання Ja-Nein) — двигун збирає правильне
+//      речення + переклад + пояснення.
 //   🎯 Тренувати — 8 раундів: переклад → зібрати німецьке
-//      речення з перемішаних слів.
+//      речення з перемішаних слів (серед них і питання — ❓).
 // ============================================================
 
 import { useMemo, useState } from 'react'
@@ -15,7 +16,7 @@ import { useL } from '@/lib/i18n'
 import {
   ADJS_C, DEFAULT_TIME, NOUNS_C, PRONOUNS_C, TIMES_C, TENSE_LABEL, VERBS_C,
   allowedNouns, buildSentence, randomBuilt, slotFor,
-  type Built, type Tense,
+  type Built, type SentenceForm, type Tense,
 } from '@/lib/deutsch-builder'
 import { SpeakBtn, shuffle } from '@/lib/trainer'
 
@@ -66,7 +67,7 @@ function BuildMode() {
   const [adj, setAdj] = useState<string | null>('gut')
   const [time, setTime] = useState<string | null>('heute')
   const [tense, setTense] = useState<Tense>('praesens')
-  const [neg, setNeg] = useState(false)
+  const [form, setForm] = useState<SentenceForm>('pos')
 
   const v = VERBS_C.find((x) => x.id === verb) ?? null
   const slot = v ? slotFor(v) : 'noun'
@@ -98,17 +99,18 @@ function BuildMode() {
 
   const built = useMemo(() => {
     try {
-      return buildSentence({ pron, verb, noun, adj, time: time ?? DEFAULT_TIME[tense], tense, neg })
+      return buildSentence({ pron, verb, noun, adj, time: time ?? DEFAULT_TIME[tense], tense, form })
     } catch {
       return null
     }
-  }, [pron, verb, noun, adj, time, tense, neg])
+  }, [pron, verb, noun, adj, time, tense, form])
 
   const randomize = () => {
     const nv = VERBS_C[Math.floor(Math.random() * VERBS_C.length)]
     const t: Tense = (['praesens', 'vergangen', 'zukunft'] as const)[Math.floor(Math.random() * 3)]
     setTense(t)
-    setNeg(Math.random() < 0.4)
+    const r = Math.random()
+    setForm(r < 0.3 ? 'quest' : r < 0.55 ? 'neg' : 'pos')
     setVerb(nv.id)
     const s = slotFor(nv)
     if (s === 'adj') {
@@ -228,7 +230,7 @@ function BuildMode() {
         </div>
       )}
 
-      {/* час дієслова + тон */}
+      {/* час дієслова + форма речення */}
       <div className="flex flex-wrap items-center gap-1.5">
         {(['praesens', 'vergangen', 'zukunft'] as const).map((t) => (
           <button key={t} type="button" onClick={() => { setTense(t); setTime(DEFAULT_TIME[t]) }} className={chip(tense === t)}>
@@ -236,11 +238,14 @@ function BuildMode() {
           </button>
         ))}
         <span className="mx-1 h-5 w-px bg-zinc-200" />
-        <button type="button" onClick={() => setNeg(false)} className={chip(!neg)}>
+        <button type="button" onClick={() => setForm('pos')} className={chip(form === 'pos')}>
           ✓ {L('ствердження', 'утверждение')}
         </button>
-        <button type="button" onClick={() => setNeg(true)} className={chip(neg)}>
+        <button type="button" onClick={() => setForm('neg')} className={chip(form === 'neg')}>
           ✗ {L('заперечення', 'отрицание')}
+        </button>
+        <button type="button" onClick={() => setForm('quest')} className={chip(form === 'quest')} title={L('Ja/Nein-Frage: дієслово на 1-му місці', 'Ja/Nein-Frage: глагол на 1-м месте')}>
+          ❓ {L('питання', 'вопрос')}
         </button>
       </div>
 
@@ -336,7 +341,9 @@ function QuizMode({ record }: { record: (key: string, ok: boolean) => void }) {
       </p>
       <div className="rounded-3xl border-2 border-zinc-800 bg-white p-6 text-center shadow-md sm:p-8">
         <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
-          {L('Збери німецьке речення за перекладом', 'Собери немецкое предложение по переводу')}
+          {item.form === 'quest'
+            ? L('❓ Це питання (Ja/Nein-Frage) — збері його за перекладом', '❓ Это вопрос (Ja/Nein-Frage) — собери его по переводу')
+            : L('Збери німецьке речення за перекладом', 'Собери немецкое предложение по переводу')}
         </p>
         <p className="mt-3 text-xl font-black leading-snug text-zinc-900">{item.uk}</p>
 

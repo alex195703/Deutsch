@@ -18,9 +18,16 @@
 //   P3b brauchen  → займенник + brauchen + (kein) + об'єкт
 //                   (Ich brauche Zeit. — переклад «Мені потрібен час»)
 // Минулого sein/haben — Präteritum (war/hatte), решти — Perfekt.
+//
+// Форма речення (SentenceForm): ствердження / заперечення /
+//   питання (Ja/Nein-Frage — дієслово на 1-му місці: Lese ich das Buch?).
+//   У питанні заперечення не комбінується, переклад uk/ru змінює лише знак «?».
 // ============================================================
 
 export type Tense = 'praesens' | 'vergangen' | 'zukunft'
+
+/** Форма речення: ствердження / заперечення / питання (Ja/Nein-Frage) */
+export type SentenceForm = 'pos' | 'neg' | 'quest'
 
 // ---------- ЗАЙМЕННИКИ ----------
 
@@ -445,6 +452,7 @@ export type Built = {
   de: string
   uk: string
   ru: string
+  form: SentenceForm
   /** слова німецького речення без крапки — для вправи «збери» */
   tokens: string[]
   notes: { uk: string; ru: string }[]
@@ -458,7 +466,7 @@ export type BuildInput = {
   adj?: string | null
   time?: string | null
   tense: Tense
-  neg: boolean
+  form: SentenceForm
 }
 
 const noun = (id: string) => NOUNS_C.find((n) => n.id === id)
@@ -468,6 +476,15 @@ const adj = (id: string) => ADJS_C.find((a) => a.id === id)
 const time = (id: string) => TIMES_C.find((t) => t.id === id)
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
+
+/** токени для вправи «збери» — речення без кінцевого знака */
+const tokensOf = (de: string) => de.replace(/[.?!]/g, '').split(' ')
+
+/** спільне пояснення до Ja/Nein-Frage */
+const Q_NOTE = {
+  uk: 'Питання без питомого слова (Ja/Nein-Frage): дієслово стає на 1-ше місце, підмет — одразу після нього. В українській/російській порядок слів не змінюється — лише знак «?».',
+  ru: 'Вопрос без вопросительного слова (Ja/Nein-Frage): глагол выходит на 1-е место, подлежащее — сразу после него. В русском/украинском порядок слов не меняется — только знак «?».',
+}
 
 /** «прочитав» → прочитала/прочитало/прочитали; «пішов» → пішла/пішло/пішли */
 export function ukPastForm(pastM: string, kind: CPron['pk']): string {
@@ -530,7 +547,7 @@ function subjRu(p: CPron): string {
 
 // --- P1: sein + прикметник (підмет — іменник) ---
 
-function buildSein(nId: string, aId: string, tense: Tense, neg: boolean): Built {
+function buildSein(nId: string, aId: string, tense: Tense, form: SentenceForm): Built {
   const n = noun(nId)
   const a = adj(aId)
   if (!n || !a) throw new Error('sein: потрібні іменник і прикметник')
@@ -539,32 +556,35 @@ function buildSein(nId: string, aId: string, tense: Tense, neg: boolean): Built 
   const adjUk = a.uk[gUk]
   const adjRu = a.ru[gRu]
   const adjRuF = tense === 'zukunft' ? ruInstr(a.ru[gRu], gRu) : adjRu
+  const neg = form === 'neg'
+  const quest = form === 'quest'
+  const end = quest ? '?' : '.'
   let de: string
   let uk: string
   let ru: string
   if (tense === 'praesens') {
-    de = `${cap(n.deNp)} ist ${neg ? 'nicht ' : ''}${a.de}.`
-    uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${adjUk}.`
-    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${adjRu}.`
+    de = quest ? `Ist ${n.deNp} ${a.de}${end}` : `${cap(n.deNp)} ist ${neg ? 'nicht ' : ''}${a.de}${end}`
+    uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${adjUk}${end}`
+    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${adjRu}${end}`
   } else if (tense === 'vergangen') {
-    de = `${cap(n.deNp)} war ${neg ? 'nicht ' : ''}${a.de}.`
-    uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${WAS_UK[gUk]} ${adjUk}.`
-    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${WAS_RU[gRu]} ${adjRu}.`
+    de = quest ? `War ${n.deNp} ${a.de}${end}` : `${cap(n.deNp)} war ${neg ? 'nicht ' : ''}${a.de}${end}`
+    uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${WAS_UK[gUk]} ${adjUk}${end}`
+    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${WAS_RU[gRu]} ${adjRu}${end}`
   } else {
-    de = `${cap(n.deNp)} wird ${neg ? 'nicht ' : ''}${a.de} sein.`
-    uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${BE_FUT_UK[gUk]} ${adjUk}.`
-    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${BE_FUT_RU[gRu]} ${adjRuF}.`
+    de = quest ? `Wird ${n.deNp} ${a.de} sein${end}` : `${cap(n.deNp)} wird ${neg ? 'nicht ' : ''}${a.de} sein${end}`
+    uk = `${cap(n.uk)} ${neg ? 'не ' : ''}${BE_FUT_UK[gUk]} ${adjUk}${end}`
+    ru = `${cap(n.ru)} ${neg ? 'не ' : ''}${BE_FUT_RU[gRu]} ${adjRuF}${end}`
   }
-  const notes: { uk: string; ru: string }[] = [
-    { uk: 'Прикметник після sein не відмінюється — просто «ist schön».', ru: 'Прилагательное после sein не склоняется — просто «ist schön».' },
-  ]
+  const notes: { uk: string; ru: string }[] = []
+  if (quest) notes.push(Q_NOTE)
+  notes.push({ uk: 'Прикметник після sein не відмінюється — просто «ist schön».', ru: 'Прилагательное после sein не склоняется — просто «ist schön».' })
   if (tense === 'vergangen')
     notes.push({ uk: 'Минуле від sein — Präteritum: ist → war.', ru: 'Прошедшее от sein — Präteritum: ist → war.' })
   if (tense === 'zukunft')
     notes.push({ uk: 'Futur I: wird … sein — «sein» йде в кінець.', ru: 'Futur I: wird … sein — «sein» уходит в конец.' })
   if (neg)
     notes.push({ uk: '«nicht» стоїть перед прикметником — заперечуємо ознаку.', ru: '«nicht» стоит перед прилагательным — отрицаем признак.' })
-  return { de, uk, ru, tokens: de.replace('.', '').split(' '), notes, key: `build:${n.id}-sein-${a.id}-${tense}-${neg ? 'neg' : 'pos'}` }
+  return { de, uk, ru, form, tokens: tokensOf(de), notes, key: `build:${n.id}-sein-${a.id}-${tense}-${form}` }
 }
 
 // --- P2: haben + (kein) + іменник ---
@@ -573,46 +593,55 @@ const HABEN_AUX = ['habe', 'hast', 'hat', 'haben', 'habt', 'haben']
 const HABEN_PRET = ['hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten']
 const SEIN_AUX = ['bin', 'bist', 'ist', 'sind', 'seid', 'sind']
 
-function buildHaben(pId: string, nId: string, tense: Tense, neg: boolean): Built {
+function buildHaben(pId: string, nId: string, tense: Tense, form: SentenceForm): Built {
   const p = pron(pId)
   const n = noun(nId)
   if (!p || !n || !n.habNp) throw new Error('haben: цей іменник не поєднується')
+  const neg = form === 'neg'
+  const quest = form === 'quest'
+  const end = quest ? '?' : '.'
   const obj = neg ? n.kein : n.habNp
   let de: string
   let uk: string
   let ru: string
   if (tense === 'praesens') {
-    de = `${cap(p.deS)} ${HABEN_AUX[p.idx]} ${obj}.`
+    de = quest
+      ? `${cap(HABEN_AUX[p.idx])} ${p.deS} ${obj}${end}`
+      : `${cap(p.deS)} ${HABEN_AUX[p.idx]} ${obj}${end}`
     uk = neg
-      ? `${cap(p.ukHave)} немає ${n.ukGen}.`
-      : `${cap(p.ukHave)} є ${n.uk}.`
+      ? `${cap(p.ukHave)} немає ${n.ukGen}${end}`
+      : `${cap(p.ukHave)} є ${n.uk}${end}`
     ru = neg
-      ? `${cap(p.ruHave)} нет ${n.ruGen}.`
-      : `${cap(p.ruHave)} есть ${n.ru}.`
+      ? `${cap(p.ruHave)} нет ${n.ruGen}${end}`
+      : `${cap(p.ruHave)} есть ${n.ru}${end}`
   } else if (tense === 'vergangen') {
-    de = `${cap(p.deS)} ${HABEN_PRET[p.idx]} ${obj}.`
-    uk = neg ? `${cap(p.ukHave)} не було ${n.ukGen}.` : `${cap(p.ukHave)} ${n.ukBe}.`
-    ru = neg ? `${cap(p.ruHave)} не было ${n.ruGen}.` : `${cap(p.ruHave)} ${n.ruBe}.`
+    de = quest
+      ? `${cap(HABEN_PRET[p.idx])} ${p.deS} ${obj}${end}`
+      : `${cap(p.deS)} ${HABEN_PRET[p.idx]} ${obj}${end}`
+    uk = neg ? `${cap(p.ukHave)} не було ${n.ukGen}${end}` : `${cap(p.ukHave)} ${n.ukBe}${end}`
+    ru = neg ? `${cap(p.ruHave)} не было ${n.ruGen}${end}` : `${cap(p.ruHave)} ${n.ruBe}${end}`
   } else {
-    de = `${cap(p.deS)} ${WERDEN[p.idx]} ${obj} haben.`
-    uk = neg ? `${cap(p.ukHave)} не буде ${n.ukGen}.` : `${cap(p.ukHave)} ${BE_FUT_UK[n.g]} ${n.uk}.`
-    ru = neg ? `${cap(p.ruHave)} не будет ${n.ruGen}.` : `${cap(p.ruHave)} ${BE_FUT_RU[n.gRu ?? n.g]} ${n.ru}.`
+    de = quest
+      ? `${cap(WERDEN[p.idx])} ${p.deS} ${obj} haben${end}`
+      : `${cap(p.deS)} ${WERDEN[p.idx]} ${obj} haben${end}`
+    uk = neg ? `${cap(p.ukHave)} не буде ${n.ukGen}${end}` : `${cap(p.ukHave)} ${BE_FUT_UK[n.g]} ${n.uk}${end}`
+    ru = neg ? `${cap(p.ruHave)} не будет ${n.ruGen}${end}` : `${cap(p.ruHave)} ${BE_FUT_RU[n.gRu ?? n.g]} ${n.ru}${end}`
   }
-  const notes: { uk: string; ru: string }[] = [
-    { uk: 'Кажуть «у мене є…», а в німецькій підмет — ich: ich habe …', ru: 'Говорят «у меня есть…», а в немецком подлежащее — ich: ich habe …' },
-  ]
+  const notes: { uk: string; ru: string }[] = []
+  if (quest) notes.push(Q_NOTE)
+  notes.push({ uk: 'Кажуть «у мене є…», а в німецькій підмет — ich: ich habe …', ru: 'Говорят «у меня есть…», а в немецком подлежащее — ich: ich habe …' })
   if (neg)
     notes.push({ uk: 'Заперечення іменника — kein/keine (як артикль): keine Zeit.', ru: 'Отрицание существительного — kein/keine (как артикль): keine Zeit.' })
   if (tense === 'vergangen')
     notes.push({ uk: 'haben у минулому — Präteritum: hatte / hattest / hatte / hatten…', ru: 'haben в прошедшем — Präteritum: hatte / hattest / hatte / hatten…' })
   if (tense === 'zukunft')
     notes.push({ uk: 'Futur I: werde … haben — «haben» у кінці речення.', ru: 'Futur I: werde … haben — «haben» в конце предложения.' })
-  return { de, uk, ru, tokens: de.replace('.', '').split(' '), notes, key: `build:${p.id}-haben-${n.id}-${tense}-${neg ? 'neg' : 'pos'}` }
+  return { de, uk, ru, form, tokens: tokensOf(de), notes, key: `build:${p.id}-haben-${n.id}-${tense}-${form}` }
 }
 
 // --- P3: перехідне дієслово + час + об'єкт ---
 
-function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: Tense, neg: boolean): Built {
+function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: Tense, form: SentenceForm): Built {
   const p = pron(pId)
   const v = verb(vId)
   const n = noun(nId)
@@ -620,6 +649,9 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   if (!p || !v || !n || !t || !v.obj) throw new Error('trans: некоректні дані')
   const o = v.obj.find((x) => x.id === nId)
   if (!o) throw new Error('trans: цей іменник не поєднується з дієсловом')
+  const neg = form === 'neg'
+  const quest = form === 'quest'
+  const end = quest ? '?' : '.'
   const ukObj = n.ukAkk
   const ruObj = n.ruAkk
   const ukT = t.first ? `${cap(t.uk)} ` : ''
@@ -642,22 +674,29 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   const objDe = neg && !definite ? keinAkkFor(n) : o.np
   const nichtEnd = neg && definite
   if (tense === 'praesens') {
-    de = `${cap(p.deS)} ${v.forms[p.idx]} ${t.de} ${objDe}${nichtEnd ? ' nicht' : ''}.`
-    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''} ${ukObj}.`
-    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''} ${ruObj}.`
+    de = quest
+      ? `${cap(v.forms[p.idx])} ${p.deS} ${t.de} ${objDe}${end}`
+      : `${cap(p.deS)} ${v.forms[p.idx]} ${t.de} ${objDe}${nichtEnd ? ' nicht' : ''}${end}`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''} ${ukObj}${end}`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''} ${ruObj}${end}`
   } else if (tense === 'vergangen') {
     const aux = v.aux === 'sein' ? SEIN_AUX[p.idx] : HABEN_AUX[p.idx]
-    de = `${cap(p.deS)} ${aux} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.part}.`
+    de = quest
+      ? `${cap(aux)} ${p.deS} ${t.de} ${objDe} ${v.part}${end}`
+      : `${cap(p.deS)} ${aux} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.part}${end}`
     const ukV = ukPastForm(v.ukPastM ?? '', p.pk)
     const ruV = ruPastForm(v.ruPastM ?? '', p.pk)
-    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${ukV} ${ukObj}.`
-    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruV} ${ruObj}.`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${ukV} ${ukObj}${end}`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruV} ${ruObj}${end}`
   } else {
-    de = `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.inf}.`
-    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''} ${ukObj}.`
-    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)} ${ruObj}.`
+    de = quest
+      ? `${cap(WERDEN[p.idx])} ${p.deS} ${t.de} ${objDe} ${v.inf}${end}`
+      : `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${objDe} ${nichtEnd ? 'nicht ' : ''}${v.inf}${end}`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''} ${ukObj}${end}`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)} ${ruObj}${end}`
   }
   const notes: { uk: string; ru: string }[] = []
+  if (quest) notes.push(Q_NOTE)
   if (tense === 'praesens')
     notes.push({ uk: 'Präsens: дієслово завжди на 2-й позиції (V2).', ru: 'Präsens: глагол всегда на 2-й позиции (V2).' })
   if (tense === 'vergangen' && v.aux === 'sein')
@@ -673,10 +712,10 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   if (nichtEnd)
     notes.push({ uk: '«nicht» — в кінці речення: заперечуємо всю дію.', ru: '«nicht» — в конце предложения: отрицаем всё действие.' })
   return {
-    de, uk, ru,
-    tokens: de.replace('.', '').split(' '),
+    de, uk, ru, form,
+    tokens: tokensOf(de),
     notes,
-    key: `build:${p.id}-${v.id}-${n.id}-${t.id}-${tense}-${neg ? 'neg' : 'pos'}`,
+    key: `build:${p.id}-${v.id}-${n.id}-${t.id}-${tense}-${form}`,
   }
 }
 
@@ -684,11 +723,14 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
 
 const NEED_PRET = ['brauchte', 'brauchtest', 'brauchte', 'brauchten', 'brauchtet', 'brauchten']
 
-function buildNeed(pId: string, vId: string, nId: string, tense: Tense, neg: boolean): Built {
+function buildNeed(pId: string, vId: string, nId: string, tense: Tense, form: SentenceForm): Built {
   const p = pron(pId)
   const v = verb(vId)
   const n = noun(nId)
   if (!p || !v || !n) throw new Error('need: некоректні дані')
+  const neg = form === 'neg'
+  const quest = form === 'quest'
+  const end = quest ? '?' : '.'
   const np = v.obj?.find((x) => x.id === nId)?.np ?? n.de
   const keinAkk = n.art === 'der' ? 'keinen' : n.art === 'die' ? 'keine' : 'kein'
   const g = n.g
@@ -701,21 +743,27 @@ function buildNeed(pId: string, vId: string, nId: string, tense: Tense, neg: boo
   let uk: string
   let ru: string
   if (tense === 'praesens') {
-    de = `${cap(p.deS)} ${v.forms[p.idx]} ${neg ? `${keinAkk} ${n.de}` : np}.`
-    uk = `${cap(p.ukNeed)} ${neg ? 'не ' : ''}${n.ukNeed}.`
-    ru = `${cap(p.ruNeed)} ${neg ? 'не ' : ''}${n.ruNeed}.`
+    de = quest
+      ? `${cap(v.forms[p.idx])} ${p.deS} ${np}${end}`
+      : `${cap(p.deS)} ${v.forms[p.idx]} ${neg ? `${keinAkk} ${n.de}` : np}${end}`
+    uk = `${cap(p.ukNeed)} ${neg ? 'не ' : ''}${n.ukNeed}${end}`
+    ru = `${cap(p.ruNeed)} ${neg ? 'не ' : ''}${n.ruNeed}${end}`
   } else if (tense === 'vergangen') {
-    de = `${cap(p.deS)} ${NEED_PRET[p.idx]} ${neg ? `${keinAkk} ${n.de}` : np}.`
-    uk = `${cap(p.ukNeed)} ${neg ? 'не ' : ''}${beUk} ${n.ukNeed}.`
-    ru = `${cap(p.ruNeed)} ${neg ? 'не ' : ''}${beRu} ${n.ruNeed}.`
+    de = quest
+      ? `${cap(NEED_PRET[p.idx])} ${p.deS} ${np}${end}`
+      : `${cap(p.deS)} ${NEED_PRET[p.idx]} ${neg ? `${keinAkk} ${n.de}` : np}${end}`
+    uk = `${cap(p.ukNeed)} ${neg ? 'не ' : ''}${beUk} ${n.ukNeed}${end}`
+    ru = `${cap(p.ruNeed)} ${neg ? 'не ' : ''}${beRu} ${n.ruNeed}${end}`
   } else {
-    de = `${cap(p.deS)} ${WERDEN[p.idx]} ${np} ${neg ? 'nicht ' : ''}brauchen.`
-    uk = `${cap(p.ukNeed)} ${neg ? 'не ' : ''}${n.ukNeed.replace(/^(потріб\S+)\s/, `$1 ${futUk} `)}.`
-    ru = `${cap(p.ruNeed)} ${neg ? 'не ' : ''}${n.ruNeed.replace(/^(нуж\S+)\s/, `$1 ${futRu} `)}.`
+    de = quest
+      ? `${cap(WERDEN[p.idx])} ${p.deS} ${np} brauchen${end}`
+      : `${cap(p.deS)} ${WERDEN[p.idx]} ${np} ${neg ? 'nicht ' : ''}brauchen${end}`
+    uk = `${cap(p.ukNeed)} ${neg ? 'не ' : ''}${n.ukNeed.replace(/^(потріб\S+)\s/, `$1 ${futUk} `)}${end}`
+    ru = `${cap(p.ruNeed)} ${neg ? 'не ' : ''}${n.ruNeed.replace(/^(нуж\S+)\s/, `$1 ${futRu} `)}${end}`
   }
-  const notes: { uk: string; ru: string }[] = [
-    { uk: 'brauchen перекладається як «мені потрібно»: Ich brauche Zeit.', ru: 'brauchen переводится как «мне нужно»: Ich brauche Zeit.' },
-  ]
+  const notes: { uk: string; ru: string }[] = []
+  if (quest) notes.push(Q_NOTE)
+  notes.push({ uk: 'brauchen перекладається як «мені потрібно»: Ich brauche Zeit.', ru: 'brauchen переводится как «мне нужно»: Ich brauche Zeit.' })
   if (neg)
     notes.push({ uk: 'Заперечення — kein/keine/keinen перед іменником (Akkusativ).', ru: 'Отрицание — kein/keine/keinen перед существительным (Akkusativ).' })
   if (tense === 'vergangen')
@@ -723,20 +771,23 @@ function buildNeed(pId: string, vId: string, nId: string, tense: Tense, neg: boo
   if (tense === 'zukunft')
     notes.push({ uk: 'Futur I: werde … brauchen — інфінітив наприкінці.', ru: 'Futur I: werde … brauchen — инфинитив в конце.' })
   return {
-    de, uk, ru,
-    tokens: de.replace('.', '').split(' '),
+    de, uk, ru, form,
+    tokens: tokensOf(de),
     notes,
-    key: `build:${p.id}-brauchen-${n.id}-${tense}-${neg ? 'neg' : 'pos'}`,
+    key: `build:${p.id}-brauchen-${n.id}-${tense}-${form}`,
   }
 }
 
 // --- P4: рух (gehen / kommen) + час ---
 
-function buildMove(pId: string, vId: string, tId: string, tense: Tense, neg: boolean): Built {
+function buildMove(pId: string, vId: string, tId: string, tense: Tense, form: SentenceForm): Built {
   const p = pron(pId)
   const v = verb(vId)
   const t = time(tId)
   if (!p || !v || !t || v.kind !== 'move') throw new Error('move: потрібні займенник, gehen/kommen і час')
+  const neg = form === 'neg'
+  const quest = form === 'quest'
+  const end = quest ? '?' : '.'
   const ukT = t.first ? `${cap(t.uk)} ` : ''
   const ukTm = t.first ? '' : ` ${t.uk}`
   const ruT = t.first ? `${cap(t.ru)} ` : ''
@@ -752,19 +803,26 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, neg: boo
   let uk: string
   let ru: string
   if (tense === 'praesens') {
-    de = `${cap(p.deS)} ${v.forms[p.idx]} ${t.de}${neg ? ' nicht' : ''}.`
-    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''}.`
-    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''}.`
+    de = quest
+      ? `${cap(v.forms[p.idx])} ${p.deS} ${t.de}${end}`
+      : `${cap(p.deS)} ${v.forms[p.idx]} ${t.de}${neg ? ' nicht' : ''}${end}`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.uk6?.[trIdx] ?? ''}${end}`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${v.ru6?.[trIdx] ?? ''}${end}`
   } else if (tense === 'vergangen') {
-    de = `${cap(p.deS)} ${SEIN_AUX[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.part}.`
-    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${ukPastForm(v.ukPastM ?? '', p.pk)}.`
-    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruPastForm(v.ruPastM ?? '', p.pk)}.`
+    de = quest
+      ? `${cap(SEIN_AUX[p.idx])} ${p.deS} ${t.de} ${v.part}${end}`
+      : `${cap(p.deS)} ${SEIN_AUX[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.part}${end}`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${ukPastForm(v.ukPastM ?? '', p.pk)}${end}`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruPastForm(v.ruPastM ?? '', p.pk)}${end}`
   } else {
-    de = `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.inf}.`
-    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''}.`
-    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)}.`
+    de = quest
+      ? `${cap(WERDEN[p.idx])} ${p.deS} ${t.de} ${v.inf}${end}`
+      : `${cap(p.deS)} ${WERDEN[p.idx]} ${t.de} ${neg ? 'nicht ' : ''}${v.inf}${end}`
+    uk = `${ukT}${suC}${ukTm} ${neg ? 'не ' : ''}${v.ukFut6?.[trIdx] ?? ''}${end}`
+    ru = `${ruT}${srC}${ruTm} ${neg ? 'не ' : ''}${ruFut(v, trIdx)}${end}`
   }
   const notes: { uk: string; ru: string }[] = []
+  if (quest) notes.push(Q_NOTE)
   if (tense === 'praesens')
     notes.push({ uk: 'Просто: підмет + дієслово + обставина часу.', ru: 'Просто: подлежащее + глагол + обстоятельство времени.' })
   if (tense === 'vergangen')
@@ -774,10 +832,10 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, neg: boo
   if (neg)
     notes.push({ uk: '«nicht» наприкінці (перед Partizip II / інфінітивом).', ru: '«nicht» в конце (перед Partizip II / инфинитивом).' })
   return {
-    de, uk, ru,
-    tokens: de.replace('.', '').split(' '),
+    de, uk, ru, form,
+    tokens: tokensOf(de),
     notes,
-    key: `build:${p.id}-${v.id}-${t.id}-${tense}-${neg ? 'neg' : 'pos'}`,
+    key: `build:${p.id}-${v.id}-${t.id}-${tense}-${form}`,
   }
 }
 
@@ -785,12 +843,12 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, neg: boo
 export function buildSentence(input: BuildInput): Built {
   const v = verb(input.verb ?? '')
   if (!v) throw new Error('Оберіть дієслово')
-  if (v.kind === 'sein') return buildSein(input.noun ?? '', input.adj ?? '', input.tense, input.neg)
-  if (v.kind === 'haben') return buildHaben(input.pron ?? '', input.noun ?? '', input.tense, input.neg)
-  if (v.kind === 'need') return buildNeed(input.pron ?? '', v.id, input.noun ?? '', input.tense, input.neg)
+  if (v.kind === 'sein') return buildSein(input.noun ?? '', input.adj ?? '', input.tense, input.form)
+  if (v.kind === 'haben') return buildHaben(input.pron ?? '', input.noun ?? '', input.tense, input.form)
+  if (v.kind === 'need') return buildNeed(input.pron ?? '', v.id, input.noun ?? '', input.tense, input.form)
   if (v.kind === 'move')
-    return buildMove(input.pron ?? '', v.id, input.time ?? DEFAULT_TIME[input.tense], input.tense, input.neg)
-  return buildTrans(input.pron ?? '', v.id, input.noun ?? '', input.time ?? DEFAULT_TIME[input.tense], input.tense, input.neg)
+    return buildMove(input.pron ?? '', v.id, input.time ?? DEFAULT_TIME[input.tense], input.tense, input.form)
+  return buildTrans(input.pron ?? '', v.id, input.noun ?? '', input.time ?? DEFAULT_TIME[input.tense], input.tense, input.form)
 }
 
 // --- допоміжне для UI ---
@@ -817,13 +875,14 @@ export function randomBuilt(): Built {
     try {
       const v = pick(VERBS_C)
       const tense = pick<Tense>(['praesens', 'vergangen', 'zukunft'])
-      const neg = Math.random() < 0.4
+      const r = Math.random()
+      const form: SentenceForm = r < 0.3 ? 'quest' : r < 0.55 ? 'neg' : 'pos'
       if (v.kind === 'sein') {
-        return buildSentence({ verb: v.id, noun: pick(NOUNS_C).id, adj: pick(ADJS_C).id, tense, neg })
+        return buildSentence({ verb: v.id, noun: pick(NOUNS_C).id, adj: pick(ADJS_C).id, tense, form })
       }
       if (v.kind === 'move') {
         const ts = TIMES_C.filter((t) => t.tenses.includes(tense))
-        return buildSentence({ verb: v.id, pron: pick(PRONOUNS_C).id, time: pick(ts).id, tense, neg })
+        return buildSentence({ verb: v.id, pron: pick(PRONOUNS_C).id, time: pick(ts).id, tense, form })
       }
       const allowed = allowedNouns(v)
       if (!allowed.length) continue
@@ -834,11 +893,11 @@ export function randomBuilt(): Built {
         noun: pick(allowed),
         time: pick(ts).id,
         tense,
-        neg,
+        form,
       })
     } catch {
       /* спробувати ще раз */
     }
   }
-  return buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', neg: false })
+  return buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', form: 'pos' })
 }

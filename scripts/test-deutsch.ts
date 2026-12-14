@@ -13,6 +13,7 @@ import { IDIOM_GROUPS, IDIOM_TOTAL } from '../src/lib/deutsch-idioms'
 import {
   ADJS_C, NOUNS_C, PRONOUNS_C, TIMES_C, VERBS_C,
   buildSentence, randomBuilt, ukPastForm, ruPastForm, allowedNouns, slotFor,
+  type Built, type SentenceForm,
 } from '../src/lib/deutsch-builder'
 import { MODALS, MSENSES, exSentence } from '../src/lib/deutsch-modal'
 import { PRON_TABLES, PRON_TOTAL } from '../src/lib/deutsch-pronouns'
@@ -274,68 +275,90 @@ console.log('\n=== Конструктор ===')
   const eq = (label: string, got: string, want: string) => {
     if (got !== want) fail(`${label}: "${got}", а очікувалось "${want}"`)
   }
-  eq('Präsens ich lesen', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', neg: false }).de, 'Ich lese heute das Buch.')
-  eq('Präsens neg', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', neg: true }).de, 'Ich lese heute das Buch nicht.')
-  eq('Perfekt', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', neg: false }).de, 'Ich habe gestern das Buch gelesen.')
-  eq('Perfekt neg', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', neg: true }).de, 'Ich habe gestern das Buch nicht gelesen.')
-  eq('Futur', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'morgen', tense: 'zukunft', neg: false }).de, 'Ich werde morgen das Buch lesen.')
-  eq('du sehen', buildSentence({ verb: 'sehen', pron: 'du', noun: 'kind', time: 'heute', tense: 'praesens', neg: false }).de, 'Du siehst heute das Kind.')
-  eq('Akk den', buildSentence({ verb: 'sehen', pron: 'er', noun: 'freund', time: 'heute', tense: 'praesens', neg: false }).de, 'Er sieht heute den Freund.')
-  eq('sein Präs', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', neg: false }).de, 'Der Kaffee ist gut.')
-  eq('sein Prät', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'vergangen', neg: false }).de, 'Der Kaffee war gut.')
-  eq('sein Futur', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'zukunft', neg: false }).de, 'Der Kaffee wird gut sein.')
-  eq('sein neg', buildSentence({ verb: 'sein', noun: 'tag', adj: 'schoen', tense: 'praesens', neg: true }).de, 'Der Tag ist nicht schön.')
-  eq('haben Präs', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'praesens', neg: false }).de, 'Wir haben Zeit.')
-  eq('haben kein', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'praesens', neg: true }).de, 'Wir haben keine Zeit.')
-  eq('haben Prät', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'vergangen', neg: false }).de, 'Wir hatten Zeit.')
-  eq('haben Futur', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'zukunft', neg: false }).de, 'Wir werden Zeit haben.')
-  eq('brauchen', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'praesens', neg: false }).de, 'Ich brauche Zeit.')
-  eq('brauchen kein', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'praesens', neg: true }).de, 'Ich brauche keine Zeit.')
-  eq('brauchen Futur', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'zukunft', neg: false }).de, 'Ich werde Zeit brauchen.')
-  eq('gehen Präs', buildSentence({ verb: 'gehen', pron: 'er', time: 'heute', tense: 'praesens', neg: false }).de, 'Er geht heute.')
-  eq('gehen Perfekt sein', buildSentence({ verb: 'gehen', pron: 'er', time: 'gestern', tense: 'vergangen', neg: false }).de, 'Er ist gestern gegangen.')
-  eq('kommen Futur', buildSentence({ verb: 'kommen', pron: 'sie3', time: 'morgen', tense: 'zukunft', neg: false }).de, 'Sie wird morgen kommen.')
-  eq('ihr trinkt', buildSentence({ verb: 'trinken', pron: 'ihr', noun: 'kaffee', time: 'heute', tense: 'praesens', neg: false }).de, 'Ihr trinkt heute Kaffee.')
+  eq('Präsens ich lesen', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', form: 'pos' }).de, 'Ich lese heute das Buch.')
+  eq('Präsens neg', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', form: 'neg' }).de, 'Ich lese heute das Buch nicht.')
+  eq('Perfekt', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'pos' }).de, 'Ich habe gestern das Buch gelesen.')
+  eq('Perfekt neg', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'neg' }).de, 'Ich habe gestern das Buch nicht gelesen.')
+  eq('Futur', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'morgen', tense: 'zukunft', form: 'pos' }).de, 'Ich werde morgen das Buch lesen.')
+  eq('du sehen', buildSentence({ verb: 'sehen', pron: 'du', noun: 'kind', time: 'heute', tense: 'praesens', form: 'pos' }).de, 'Du siehst heute das Kind.')
+  eq('Akk den', buildSentence({ verb: 'sehen', pron: 'er', noun: 'freund', time: 'heute', tense: 'praesens', form: 'pos' }).de, 'Er sieht heute den Freund.')
+  eq('sein Präs', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', form: 'pos' }).de, 'Der Kaffee ist gut.')
+  eq('sein Prät', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'vergangen', form: 'pos' }).de, 'Der Kaffee war gut.')
+  eq('sein Futur', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'zukunft', form: 'pos' }).de, 'Der Kaffee wird gut sein.')
+  eq('sein neg', buildSentence({ verb: 'sein', noun: 'tag', adj: 'schoen', tense: 'praesens', form: 'neg' }).de, 'Der Tag ist nicht schön.')
+  eq('haben Präs', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'praesens', form: 'pos' }).de, 'Wir haben Zeit.')
+  eq('haben kein', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'praesens', form: 'neg' }).de, 'Wir haben keine Zeit.')
+  eq('haben Prät', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'vergangen', form: 'pos' }).de, 'Wir hatten Zeit.')
+  eq('haben Futur', buildSentence({ verb: 'haben', pron: 'wir', noun: 'zeit', tense: 'zukunft', form: 'pos' }).de, 'Wir werden Zeit haben.')
+  eq('brauchen', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'pos' }).de, 'Ich brauche Zeit.')
+  eq('brauchen kein', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'neg' }).de, 'Ich brauche keine Zeit.')
+  eq('brauchen Futur', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'zukunft', form: 'pos' }).de, 'Ich werde Zeit brauchen.')
+  eq('gehen Präs', buildSentence({ verb: 'gehen', pron: 'er', time: 'heute', tense: 'praesens', form: 'pos' }).de, 'Er geht heute.')
+  eq('gehen Perfekt sein', buildSentence({ verb: 'gehen', pron: 'er', time: 'gestern', tense: 'vergangen', form: 'pos' }).de, 'Er ist gestern gegangen.')
+  eq('kommen Futur', buildSentence({ verb: 'kommen', pron: 'sie3', time: 'morgen', tense: 'zukunft', form: 'pos' }).de, 'Sie wird morgen kommen.')
+  eq('ihr trinkt', buildSentence({ verb: 'trinken', pron: 'ihr', noun: 'kaffee', time: 'heute', tense: 'praesens', form: 'pos' }).de, 'Ihr trinkt heute Kaffee.')
 
-  eq('trinken kein Akk', buildSentence({ verb: 'trinken', pron: 'ihr', noun: 'kaffee', time: 'heute', tense: 'praesens', neg: true }).de, 'Ihr trinkt heute keinen Kaffee.')
-  eq('machen kein Akk', buildSentence({ verb: 'machen', pron: 'wir', noun: 'kaffee', time: 'heute', tense: 'praesens', neg: true }).de, 'Wir machen heute keinen Kaffee.')
-  eq('trinken Perfekt kein', buildSentence({ verb: 'trinken', pron: 'ich', noun: 'kaffee', time: 'gestern', tense: 'vergangen', neg: true }).de, 'Ich habe gestern keinen Kaffee getrunken.')
-  eq('trinken Futur kein', buildSentence({ verb: 'trinken', pron: 'ich', noun: 'kaffee', time: 'morgen', tense: 'zukunft', neg: true }).de, 'Ich werde morgen keinen Kaffee trinken.')
+  eq('trinken kein Akk', buildSentence({ verb: 'trinken', pron: 'ihr', noun: 'kaffee', time: 'heute', tense: 'praesens', form: 'neg' }).de, 'Ihr trinkt heute keinen Kaffee.')
+  eq('machen kein Akk', buildSentence({ verb: 'machen', pron: 'wir', noun: 'kaffee', time: 'heute', tense: 'praesens', form: 'neg' }).de, 'Wir machen heute keinen Kaffee.')
+  eq('trinken Perfekt kein', buildSentence({ verb: 'trinken', pron: 'ich', noun: 'kaffee', time: 'gestern', tense: 'vergangen', form: 'neg' }).de, 'Ich habe gestern keinen Kaffee getrunken.')
+  eq('trinken Futur kein', buildSentence({ verb: 'trinken', pron: 'ich', noun: 'kaffee', time: 'morgen', tense: 'zukunft', form: 'neg' }).de, 'Ich werde morgen keinen Kaffee trinken.')
 
   // розширення словника (2026-11)
-  eq('essen', buildSentence({ verb: 'essen', pron: 'ich', noun: 'brot', time: 'heute', tense: 'praesens', neg: false }).de, 'Ich esse heute Brot.')
-  eq('essen kein', buildSentence({ verb: 'essen', pron: 'ich', noun: 'brot', time: 'heute', tense: 'praesens', neg: true }).de, 'Ich esse heute kein Brot.')
-  eq('essen Perfekt', buildSentence({ verb: 'essen', pron: 'sie3', noun: 'brot', time: 'gestern', tense: 'vergangen', neg: false }).de, 'Sie hat gestern Brot gegessen.')
-  eq('fahren Perfekt sein', buildSentence({ verb: 'fahren', pron: 'er', time: 'gestern', tense: 'vergangen', neg: false }).de, 'Er ist gestern gefahren.')
-  eq('fahren Futur', buildSentence({ verb: 'fahren', pron: 'wir', time: 'morgen', tense: 'zukunft', neg: false }).de, 'Wir werden morgen fahren.')
-  eq('suchen kein', buildSentence({ verb: 'suchen', pron: 'wir', noun: 'arbeit', time: 'heute', tense: 'praesens', neg: true }).de, 'Wir suchen heute keine Arbeit.')
-  eq('finden nicht', buildSentence({ verb: 'finden', pron: 'ich', noun: 'hund', time: 'heute', tense: 'praesens', neg: true }).de, 'Ich finde heute den Hund nicht.')
-  eq('schreiben Perfekt', buildSentence({ verb: 'schreiben', pron: 'ihr', noun: 'buch', time: 'gestern', tense: 'vergangen', neg: false }).de, 'Ihr habt gestern das Buch geschrieben.')
-  eq('haben kein Auto', buildSentence({ verb: 'haben', pron: 'wir', noun: 'auto', tense: 'praesens', neg: true }).de, 'Wir haben kein Auto.')
-  eq('haben Wohnung Perf', buildSentence({ verb: 'haben', pron: 'sie3', noun: 'wohnung', tense: 'vergangen', neg: false }).de, 'Sie hatte eine Wohnung.')
-  eq('sein billig', buildSentence({ verb: 'sein', noun: 'auto', adj: 'billig', tense: 'praesens', neg: false }).de, 'Das Auto ist billig.')
-  eq('sein schwer Futur', buildSentence({ verb: 'sein', noun: 'schule', adj: 'schwer', tense: 'zukunft', neg: false }).de, 'Die Schule wird schwer sein.')
-  eq('brauchen kein Buch', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'buch', tense: 'praesens', neg: true }).de, 'Ich brauche kein Buch.')
-  eq('brauchen Wohnung', buildSentence({ verb: 'brauchen', pron: 'du', noun: 'wohnung', tense: 'praesens', neg: false }).de, 'Du brauchst eine Wohnung.')
+  eq('essen', buildSentence({ verb: 'essen', pron: 'ich', noun: 'brot', time: 'heute', tense: 'praesens', form: 'pos' }).de, 'Ich esse heute Brot.')
+  eq('essen kein', buildSentence({ verb: 'essen', pron: 'ich', noun: 'brot', time: 'heute', tense: 'praesens', form: 'neg' }).de, 'Ich esse heute kein Brot.')
+  eq('essen Perfekt', buildSentence({ verb: 'essen', pron: 'sie3', noun: 'brot', time: 'gestern', tense: 'vergangen', form: 'pos' }).de, 'Sie hat gestern Brot gegessen.')
+  eq('fahren Perfekt sein', buildSentence({ verb: 'fahren', pron: 'er', time: 'gestern', tense: 'vergangen', form: 'pos' }).de, 'Er ist gestern gefahren.')
+  eq('fahren Futur', buildSentence({ verb: 'fahren', pron: 'wir', time: 'morgen', tense: 'zukunft', form: 'pos' }).de, 'Wir werden morgen fahren.')
+  eq('suchen kein', buildSentence({ verb: 'suchen', pron: 'wir', noun: 'arbeit', time: 'heute', tense: 'praesens', form: 'neg' }).de, 'Wir suchen heute keine Arbeit.')
+  eq('finden nicht', buildSentence({ verb: 'finden', pron: 'ich', noun: 'hund', time: 'heute', tense: 'praesens', form: 'neg' }).de, 'Ich finde heute den Hund nicht.')
+  eq('schreiben Perfekt', buildSentence({ verb: 'schreiben', pron: 'ihr', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'pos' }).de, 'Ihr habt gestern das Buch geschrieben.')
+  eq('haben kein Auto', buildSentence({ verb: 'haben', pron: 'wir', noun: 'auto', tense: 'praesens', form: 'neg' }).de, 'Wir haben kein Auto.')
+  eq('haben Wohnung Perf', buildSentence({ verb: 'haben', pron: 'sie3', noun: 'wohnung', tense: 'vergangen', form: 'pos' }).de, 'Sie hatte eine Wohnung.')
+  eq('sein billig', buildSentence({ verb: 'sein', noun: 'auto', adj: 'billig', tense: 'praesens', form: 'pos' }).de, 'Das Auto ist billig.')
+  eq('sein schwer Futur', buildSentence({ verb: 'sein', noun: 'schule', adj: 'schwer', tense: 'zukunft', form: 'pos' }).de, 'Die Schule wird schwer sein.')
+  eq('brauchen kein Buch', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'buch', tense: 'praesens', form: 'neg' }).de, 'Ich brauche kein Buch.')
+  eq('brauchen Wohnung', buildSentence({ verb: 'brauchen', pron: 'du', noun: 'wohnung', tense: 'praesens', form: 'pos' }).de, 'Du brauchst eine Wohnung.')
 
   // man: німецька форма — 3-тя особа однини, переклад — множина (H1)
-  const manB = buildSentence({ verb: 'lesen', pron: 'man', noun: 'buch', time: 'heute', tense: 'praesens', neg: false })
+  const manB = buildSentence({ verb: 'lesen', pron: 'man', noun: 'buch', time: 'heute', tense: 'praesens', form: 'pos' })
   eq('man de', manB.de, 'Man liest heute das Buch.')
   if (!manB.uk.includes('читають') || !manB.ru.includes('читают')) fail(`man: переклад не у множині: ${manB.uk} / ${manB.ru}`)
-  const manP = buildSentence({ verb: 'lesen', pron: 'man', noun: 'buch', time: 'gestern', tense: 'vergangen', neg: false })
+  const manP = buildSentence({ verb: 'lesen', pron: 'man', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'pos' })
   eq('man Perfekt de', manP.de, 'Man hat gestern das Buch gelesen.')
   // Sie: німецька — форма «вони», переклад — «ви» (H2)
-  const sieB = buildSentence({ verb: 'lesen', pron: 'Sie', noun: 'buch', time: 'heute', tense: 'praesens', neg: false })
+  const sieB = buildSentence({ verb: 'lesen', pron: 'Sie', noun: 'buch', time: 'heute', tense: 'praesens', form: 'pos' })
   eq('Sie de', sieB.de, 'Sie lesen heute das Buch.')
   if (!sieB.uk.includes('читаєте') || !sieB.ru.includes('читаете')) fail(`Sie: переклад не у формі «ви»: ${sieB.uk} / ${sieB.ru}`)
-  const sieP = buildSentence({ verb: 'lesen', pron: 'Sie', noun: 'buch', time: 'gestern', tense: 'vergangen', neg: false })
+  const sieP = buildSentence({ verb: 'lesen', pron: 'Sie', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'pos' })
   eq('Sie Perfekt de', sieP.de, 'Sie haben gestern das Buch gelesen.')
   // рід російського перекладу не успадковується від українського (H3)
-  eq('ru g zeit', buildSentence({ verb: 'sein', noun: 'zeit', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Время хорошее.')
-  eq('ru g kind', buildSentence({ verb: 'sein', noun: 'kind', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Ребёнок хороший.')
-  eq('ru g stadt', buildSentence({ verb: 'sein', noun: 'stadt', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Город хороший.')
-  eq('ru g kaffee', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', neg: false }).ru, 'Кофе хороший.')
-  eq('ru brauchen Prät', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'vergangen', neg: false }).ru, 'Мне было нужно время.')
+  eq('ru g zeit', buildSentence({ verb: 'sein', noun: 'zeit', adj: 'gut', tense: 'praesens', form: 'pos' }).ru, 'Время хорошее.')
+  eq('ru g kind', buildSentence({ verb: 'sein', noun: 'kind', adj: 'gut', tense: 'praesens', form: 'pos' }).ru, 'Ребёнок хороший.')
+  eq('ru g stadt', buildSentence({ verb: 'sein', noun: 'stadt', adj: 'gut', tense: 'praesens', form: 'pos' }).ru, 'Город хороший.')
+  eq('ru g kaffee', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', form: 'pos' }).ru, 'Кофе хороший.')
+  eq('ru brauchen Prät', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'vergangen', form: 'pos' }).ru, 'Мне было нужно время.')
+
+  // питання Ja/Nein-Frage (2026-12)
+  eq('lesen quest Präs', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest' }).de, 'Lese ich heute das Buch?')
+  eq('lesen quest Perfekt', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'quest' }).de, 'Habe ich gestern das Buch gelesen?')
+  eq('lesen quest Futur', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'morgen', tense: 'zukunft', form: 'quest' }).de, 'Werde ich morgen das Buch lesen?')
+  eq('sein quest', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', form: 'quest' }).de, 'Ist der Kaffee gut?')
+  eq('sein quest Prät', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'vergangen', form: 'quest' }).de, 'War der Kaffee gut?')
+  eq('sein quest Futur', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'zukunft', form: 'quest' }).de, 'Wird der Kaffee gut sein?')
+  eq('haben quest', buildSentence({ verb: 'haben', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'quest' }).de, 'Habe ich Zeit?')
+  eq('haben quest Prät', buildSentence({ verb: 'haben', pron: 'ich', noun: 'zeit', tense: 'vergangen', form: 'quest' }).de, 'Hatte ich Zeit?')
+  eq('haben quest Futur', buildSentence({ verb: 'haben', pron: 'ich', noun: 'zeit', tense: 'zukunft', form: 'quest' }).de, 'Werde ich Zeit haben?')
+  eq('brauchen quest', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'quest' }).de, 'Brauche ich Zeit?')
+  eq('brauchen quest Futur', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'zukunft', form: 'quest' }).de, 'Werde ich Zeit brauchen?')
+  eq('gehen quest er', buildSentence({ verb: 'gehen', pron: 'er', time: 'heute', tense: 'praesens', form: 'quest' }).de, 'Geht er heute?')
+  eq('gehen quest Perfekt', buildSentence({ verb: 'gehen', pron: 'er', time: 'gestern', tense: 'vergangen', form: 'quest' }).de, 'Ist er gestern gegangen?')
+  eq('kommen quest Futur', buildSentence({ verb: 'kommen', pron: 'sie3', time: 'morgen', tense: 'zukunft', form: 'quest' }).de, 'Wird sie morgen kommen?')
+  eq('trinken quest ihr', buildSentence({ verb: 'trinken', pron: 'ihr', noun: 'kaffee', time: 'heute', tense: 'praesens', form: 'quest' }).de, 'Trinkt ihr heute Kaffee?')
+  eq('Sie formal quest', buildSentence({ verb: 'schreiben', pron: 'Sie', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest' }).de, 'Schreiben Sie heute das Buch?')
+  eq('uk quest', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest' }).uk, 'Сьогодні я читаю книгу?')
+  eq('uk haben quest', buildSentence({ verb: 'haben', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'quest' }).uk, 'У мене є час?')
+  eq('ru quest', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest' }).ru, 'Сегодня я читаю книгу?')
+  eq('uk quest Perfekt', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'quest' }).uk, 'Учора я прочитав(ла) книгу?')
 
   // флексії перекладу
   eq('ukPast пішов(f)', ukPastForm('пішов', 'f'), 'пішла')
@@ -343,47 +366,71 @@ console.log('\n=== Конструктор ===')
   eq('ruPast пошёл(f)', ruPastForm('пошёл', 'f'), 'пошла')
   eq('ruPast читал(n)', ruPastForm('читал', 'n'), 'читало')
 
-  // 10c. Повна матриця: кожне дієслово × час × тон у валідних комбінаціях
+  // 10c. Повна матриця: кожне дієслово × час × форма (ствердж/запереч/питання)
+  const checkBuilt = (b: Built, form: SentenceForm, label: string) => {
+    if (!b.de.endsWith(form === 'quest' ? '?' : '.') || !b.uk.trim() || !b.ru.trim())
+      fail(`${label}: неповне речення: ${b.de}`)
+    if (b.tokens.join(' ') !== b.de.slice(0, -1)) fail(`${label}: токени не збігаються: ${b.de}`)
+    if (form === 'quest') {
+      if (/\b(nicht|kein|keine|keinen)\b/.test(b.de)) fail(`${label}: у питанні зайве заперечення: ${b.de}`)
+      if (!b.uk.endsWith('?') || !b.ru.endsWith('?')) fail(`${label}: переклад питання без «?» — ${b.de}`)
+      if (!b.notes.some((nt) => nt.uk.includes('Ja/Nein'))) fail(`${label}: немає пояснення Ja/Nein-Frage`)
+    }
+  }
   let built = 0
+  let quests = 0
   const tenses = ['praesens', 'vergangen', 'zukunft'] as const
+  const forms = ['pos', 'neg', 'quest'] as const
   for (const v of VERBS_C) {
     for (const tense of tenses) {
-      for (const neg of [false, true]) {
+      for (const form of forms) {
         try {
           if (v.kind === 'sein') {
             for (const n of NOUNS_C) for (const a of ADJS_C) {
-              const b = buildSentence({ verb: v.id, noun: n.id, adj: a.id, tense, neg })
-              if (!b.de.endsWith('.') || !b.uk.trim() || !b.ru.trim()) fail(`sein ${n.id}/${a.id}/${tense}: неповне речення`)
+              const b = buildSentence({ verb: v.id, noun: n.id, adj: a.id, tense, form })
+              checkBuilt(b, form, `sein ${n.id}/${a.id}/${tense}/${form}`)
+              if (form === 'quest') quests++
               built++
             }
           } else if (v.kind === 'move') {
             for (const p of PRONOUNS_C) for (const t of TIMES_C.filter((x) => x.tenses.includes(tense))) {
-              const b = buildSentence({ verb: v.id, pron: p.id, time: t.id, tense, neg })
-              if (!b.de.endsWith('.') || !b.uk.trim()) fail(`move ${p.id}/${v.id}/${tense}: неповне речення`)
+              const b = buildSentence({ verb: v.id, pron: p.id, time: t.id, tense, form })
+              checkBuilt(b, form, `move ${p.id}/${v.id}/${tense}/${form}`)
+              if (form === 'quest') quests++
               built++
             }
           } else {
             for (const p of PRONOUNS_C) for (const nid of allowedNouns(v)) {
-              const b = buildSentence({ verb: v.id, pron: p.id, noun: nid, time: 'heute', tense, neg })
-              if (!b.de.endsWith('.') || !b.uk.trim() || !b.ru.trim()) fail(`${v.kind} ${p.id}/${nid}/${tense}: неповне речення`)
-              // слова речення = токени для вправи
-              if (b.tokens.join(' ') !== b.de.slice(0, -1)) fail(`${v.id}: токени не збігаються: ${b.de}`)
+              const b = buildSentence({ verb: v.id, pron: p.id, noun: nid, time: 'heute', tense, form })
+              checkBuilt(b, form, `${v.kind} ${p.id}/${nid}/${tense}/${form}`)
+              if (form === 'quest') quests++
               built++
             }
           }
         } catch (e) {
-          fail(`${v.id}/${tense}/${neg ? 'neg' : 'pos'}: впав двигун — ${e}`)
+          fail(`${v.id}/${tense}/${form}: впав двигун — ${e}`)
         }
       }
     }
   }
-  console.log(`Зібрано речень у матриці: ${built}`)
+  console.log(`Зібрано речень у матриці: ${built}, з них питань: ${quests}`)
 
-  // 10d. Випадкові речення завжди коректні
-  for (let i = 0; i < 30; i++) {
+  // 10d. Випадкові речення завжди коректні (усі три форми)
+  let rndQuest = 0
+  for (let i = 0; i < 60; i++) {
     const b = randomBuilt()
-    if (!b.de.endsWith('.') || !b.uk.trim() || !b.ru.trim() || !b.tokens.length) fail(`randomBuilt: неповне: ${b.de}`)
+    if (!b.de.endsWith('.') && !b.de.endsWith('?')) fail(`randomBuilt: немає кінцевого знака: ${b.de}`)
+    if (!b.uk.trim() || !b.ru.trim() || !b.tokens.length) fail(`randomBuilt: неповне: ${b.de}`)
+    if (b.form === 'quest') {
+      rndQuest++
+      if (!b.de.endsWith('?') || !b.uk.endsWith('?') || !b.ru.endsWith('?'))
+        fail(`randomBuilt: питання без «?»: ${b.de} / ${b.uk}`)
+    } else if (!b.de.endsWith('.')) {
+      fail(`randomBuilt: не-питання з «?»: ${b.de}`)
+    }
   }
+  console.log(`randomBuilt: питань зі 60 спроб — ${rndQuest} (очікуємо ≥ 5)`)
+  if (rndQuest < 5) fail(`randomBuilt: замало питань (${rndQuest} зі 60)`)
 
   // 10e. Слоти UI
   for (const v of VERBS_C) {
@@ -813,7 +860,7 @@ for (const [timeId, ukTime, ruTime] of [
   ['heute', 'Сьогодні', 'Сегодня'],
   ['jetzt', 'Зараз', 'Сейчас'],
 ] as const) {
-  const s15 = buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: timeId, tense: 'praesens', neg: false })
+  const s15 = buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: timeId, tense: 'praesens', form: 'pos' })
   if (s15.uk.startsWith(`${ukTime} Я`))
     fail(`E/L2: займенник з великої посеред речення (${timeId}): «${s15.uk}»`)
   if (!s15.uk.startsWith(`${ukTime} я `))
@@ -822,7 +869,7 @@ for (const [timeId, ukTime, ruTime] of [
     fail(`E/L2: рос переклад без малого займенника (${timeId}): «${s15.ru}»`)
 }
 // а речення, що починається займенником, лишається з великої
-const s15b = buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'immer', tense: 'praesens', neg: false })
+const s15b = buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'immer', tense: 'praesens', form: 'pos' })
 if (!/^Я /.test(s15b.uk)) fail(`E/L2: на початку речення займенник має бути великий: «${s15b.uk}»`)
 
 console.log(
