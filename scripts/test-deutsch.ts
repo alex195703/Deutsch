@@ -11,9 +11,9 @@ import { VERBS, PRONOUNS, GRAMMAR } from '../src/lib/deutsch-grammar'
 import { BOOKS, BASE_GLOSSARY, bookParas, tokenize, lookupAt } from '../src/lib/deutsch-books'
 import { IDIOM_GROUPS, IDIOM_TOTAL } from '../src/lib/deutsch-idioms'
 import {
-  ADJS_C, NOUNS_C, PRONOUNS_C, TIMES_C, VERBS_C,
-  buildSentence, randomBuilt, ukPastForm, ruPastForm, allowedNouns, slotFor,
-  type Built, type SentenceForm,
+  ADJS_C, NOUNS_C, PRONOUNS_C, TIMES_C, VERBS_C, WQ_DE,
+  buildSentence, randomBuilt, ukPastForm, ruPastForm, allowedNouns, slotFor, wqFor,
+  type Built, type SentenceForm, type WWord,
 } from '../src/lib/deutsch-builder'
 import { MODALS, MSENSES, exSentence } from '../src/lib/deutsch-modal'
 import { PRON_TABLES, PRON_TOTAL } from '../src/lib/deutsch-pronouns'
@@ -360,13 +360,66 @@ console.log('\n=== Конструктор ===')
   eq('ru quest', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest' }).ru, 'Сегодня я читаю книгу?')
   eq('uk quest Perfekt', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'quest' }).uk, 'Учора я прочитав(ла) книгу?')
 
+  // W-питання: питальні слова (2026-12, друга хвиля)
+  eq('sein wie', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', form: 'quest', wq: 'wie' }).de, 'Wie ist der Kaffee?')
+  eq('sein wie Prät', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'vergangen', form: 'quest', wq: 'wie' }).de, 'Wie war der Kaffee?')
+  eq('sein wie Futur', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'zukunft', form: 'quest', wq: 'wie' }).de, 'Wie wird der Kaffee sein?')
+  eq('sein warum', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', form: 'quest', wq: 'warum' }).de, 'Warum ist der Kaffee gut?')
+  eq('sein warum Futur', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'zukunft', form: 'quest', wq: 'warum' }).de, 'Warum wird der Kaffee gut sein?')
+  eq('sein wie uk', buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', form: 'quest', wq: 'wie' }).uk, 'Як кава?')
+  eq('haben wer', buildSentence({ verb: 'haben', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'quest', wq: 'wer' }).de, 'Wer hat Zeit?')
+  eq('haben wer Prät', buildSentence({ verb: 'haben', pron: 'ich', noun: 'zeit', tense: 'vergangen', form: 'quest', wq: 'wer' }).de, 'Wer hatte Zeit?')
+  eq('haben was', buildSentence({ verb: 'haben', pron: 'du', noun: 'zeit', tense: 'praesens', form: 'quest', wq: 'was' }).de, 'Was hast du?')
+  eq('haben was uk', buildSentence({ verb: 'haben', pron: 'du', noun: 'zeit', tense: 'praesens', form: 'quest', wq: 'was' }).uk, 'Що у тебе є?')
+  eq('haben wann', buildSentence({ verb: 'haben', pron: 'sie3', noun: 'wohnung', tense: 'praesens', form: 'quest', wq: 'wann' }).de, 'Wann hat sie eine Wohnung?')
+  eq('haben wann uk', buildSentence({ verb: 'haben', pron: 'sie3', noun: 'wohnung', tense: 'praesens', form: 'quest', wq: 'wann' }).uk, 'Коли у неї є квартира?')
+  eq('haben warum', buildSentence({ verb: 'haben', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'quest', wq: 'warum' }).de, 'Warum habe ich Zeit?')
+  eq('trans wer', buildSentence({ verb: 'lesen', pron: 'er', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest', wq: 'wer' }).de, 'Wer liest heute das Buch?')
+  eq('trans wer uk', buildSentence({ verb: 'lesen', pron: 'er', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest', wq: 'wer' }).uk, 'Хто сьогодні читає книгу?')
+  eq('trans wer Perfekt', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'quest', wq: 'wer' }).de, 'Wer hat gestern das Buch gelesen?')
+  eq('trans was', buildSentence({ verb: 'lesen', pron: 'du', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest', wq: 'was' }).de, 'Was liest du heute?')
+  eq('trans was uk', buildSentence({ verb: 'lesen', pron: 'du', noun: 'buch', time: 'heute', tense: 'praesens', form: 'quest', wq: 'was' }).uk, 'Що ти сьогодні читаєш?')
+  eq('trans was Futur', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'morgen', tense: 'zukunft', form: 'quest', wq: 'was' }).de, 'Was werde ich morgen lesen?')
+  eq('trans wann Perfekt', buildSentence({ verb: 'schreiben', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'quest', wq: 'wann' }).de, 'Wann habe ich das Buch geschrieben?')
+  eq('trans warum', buildSentence({ verb: 'machen', pron: 'wir', noun: 'kaffee', time: 'heute', tense: 'praesens', form: 'quest', wq: 'warum' }).de, 'Warum machen wir heute Kaffee?')
+  eq('need wer', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'quest', wq: 'wer' }).de, 'Wer braucht Zeit?')
+  eq('need wer uk', buildSentence({ verb: 'brauchen', pron: 'ich', noun: 'zeit', tense: 'praesens', form: 'quest', wq: 'wer' }).uk, 'Кому потрібен час?')
+  eq('need was Futur', buildSentence({ verb: 'brauchen', pron: 'du', noun: 'zeit', tense: 'zukunft', form: 'quest', wq: 'was' }).de, 'Was wirst du brauchen?')
+  eq('need was Futur uk', buildSentence({ verb: 'brauchen', pron: 'du', noun: 'zeit', tense: 'zukunft', form: 'quest', wq: 'was' }).uk, 'Що тобі буде потрібно?')
+  eq('need wann Prät', buildSentence({ verb: 'brauchen', pron: 'du', noun: 'wohnung', tense: 'vergangen', form: 'quest', wq: 'wann' }).de, 'Wann brauchtest du eine Wohnung?')
+  eq('move wohin', buildSentence({ verb: 'gehen', pron: 'du', time: 'heute', tense: 'praesens', form: 'quest', wq: 'wohin' }).de, 'Wohin gehst du heute?')
+  eq('move wohin uk', buildSentence({ verb: 'gehen', pron: 'du', time: 'heute', tense: 'praesens', form: 'quest', wq: 'wohin' }).uk, 'Куди ти сьогодні ідеш?')
+  eq('move wohin Perfekt', buildSentence({ verb: 'gehen', pron: 'er', time: 'gestern', tense: 'vergangen', form: 'quest', wq: 'wohin' }).de, 'Wohin ist er gestern gegangen?')
+  eq('move woher', buildSentence({ verb: 'kommen', pron: 'ich', time: 'heute', tense: 'praesens', form: 'quest', wq: 'woher' }).de, 'Woher komme ich heute?')
+  eq('move woher uk', buildSentence({ verb: 'kommen', pron: 'ich', time: 'heute', tense: 'praesens', form: 'quest', wq: 'woher' }).uk, 'Звідки я сьогодні приходжу?')
+  eq('move wann Futur', buildSentence({ verb: 'kommen', pron: 'ich', time: 'morgen', tense: 'zukunft', form: 'quest', wq: 'wann' }).de, 'Wann werde ich kommen?')
+  eq('move warum Perfekt', buildSentence({ verb: 'fahren', pron: 'wir', time: 'gestern', tense: 'vergangen', form: 'quest', wq: 'warum' }).de, 'Warum sind wir gestern gefahren?')
+  // wer у Perfekt-перекладі — чоловіча форма (питання до підмета)
+  eq('trans wer Perfekt uk', buildSentence({ verb: 'lesen', pron: 'ich', noun: 'buch', time: 'gestern', tense: 'vergangen', form: 'quest', wq: 'wer' }).uk, 'Хто учора прочитав книгу?')
+  // схеми: кожне дієслово отримує лише свої питальні слова
+  for (const vv of VERBS_C) {
+    const ws = wqFor(vv)
+    if (!ws.length) fail(`${vv.id}: порожній список wqFor`)
+    if (vv.kind === 'sein' && !ws.includes('wie')) fail(`sein: немає «wie» у wqFor`)
+    if (vv.kind === 'trans' && !ws.includes('wer')) fail(`${vv.id}: немає «wer» у wqFor`)
+    if (vv.id === 'kommen' && !ws.includes('woher')) fail('kommen: немає «woher»')
+    if (vv.id === 'gehen' && !ws.includes('wohin')) fail('gehen: немає «wohin»')
+    if (vv.id === 'fahren' && !ws.includes('wohin')) fail('fahren: немає «wohin»')
+  }
+  try {
+    buildSentence({ verb: 'sein', noun: 'kaffee', adj: 'gut', tense: 'praesens', form: 'quest', wq: 'was' })
+    fail('sein + was: двигун мав би відхилити невалідне питальне слово')
+  } catch {
+    /* очікувано */
+  }
+
   // флексії перекладу
   eq('ukPast пішов(f)', ukPastForm('пішов', 'f'), 'пішла')
   eq('ukPast прочитав(p)', ukPastForm('прочитав', 'p'), 'прочитали')
   eq('ruPast пошёл(f)', ruPastForm('пошёл', 'f'), 'пошла')
   eq('ruPast читал(n)', ruPastForm('читал', 'n'), 'читало')
 
-  // 10c. Повна матриця: кожне дієслово × час × форма (ствердж/запереч/питання)
+  // 10c. Повна матриця: кожне дієслово × час × форма × питальне слово
   const checkBuilt = (b: Built, form: SentenceForm, label: string) => {
     if (!b.de.endsWith(form === 'quest' ? '?' : '.') || !b.uk.trim() || !b.ru.trim())
       fail(`${label}: неповне речення: ${b.de}`)
@@ -374,46 +427,60 @@ console.log('\n=== Конструктор ===')
     if (form === 'quest') {
       if (/\b(nicht|kein|keine|keinen)\b/.test(b.de)) fail(`${label}: у питанні зайве заперечення: ${b.de}`)
       if (!b.uk.endsWith('?') || !b.ru.endsWith('?')) fail(`${label}: переклад питання без «?» — ${b.de}`)
-      if (!b.notes.some((nt) => nt.uk.includes('Ja/Nein'))) fail(`${label}: немає пояснення Ja/Nein-Frage`)
+      if (!b.notes.some((nt) => nt.uk.includes('Ja/Nein') || nt.uk.includes('W-питання')))
+        fail(`${label}: немає пояснення Ja/Nein чи W-питання`)
+      if (b.wq) {
+        if (!b.de.startsWith(`${WQ_DE[b.wq]} `)) fail(`${label}: W-слово не перше: ${b.de}`)
+        if (b.wq === 'wer' && b.notes.length < 2) fail(`${label}: wer без окремого пояснення: ${b.de}`)
+      }
     }
   }
   let built = 0
   let quests = 0
+  let wquests = 0
   const tenses = ['praesens', 'vergangen', 'zukunft'] as const
   const forms = ['pos', 'neg', 'quest'] as const
   for (const v of VERBS_C) {
     for (const tense of tenses) {
+      // для форми «питання» — Ja/Nein-Frage плюс усі валідні для схеми W-слова
+      const wqs: (WWord | undefined)[] = wqFor(v) as WWord[]
+      const variants: (WWord | undefined)[] = [undefined, ...wqs]
       for (const form of forms) {
-        try {
-          if (v.kind === 'sein') {
-            for (const n of NOUNS_C) for (const a of ADJS_C) {
-              const b = buildSentence({ verb: v.id, noun: n.id, adj: a.id, tense, form })
-              checkBuilt(b, form, `sein ${n.id}/${a.id}/${tense}/${form}`)
-              if (form === 'quest') quests++
-              built++
+        for (const wq of form === 'quest' ? variants : [undefined]) {
+          try {
+            if (v.kind === 'sein') {
+              for (const n of NOUNS_C) for (const a of ADJS_C) {
+                const b = buildSentence({ verb: v.id, noun: n.id, adj: a.id, tense, form, wq })
+                checkBuilt(b, form, `sein ${n.id}/${a.id}/${tense}/${form}/${wq ?? 'janein'}`)
+                if (form === 'quest') quests++
+                if (wq) wquests++
+                built++
+              }
+            } else if (v.kind === 'move') {
+              for (const p of PRONOUNS_C) for (const t of TIMES_C.filter((x) => x.tenses.includes(tense))) {
+                const b = buildSentence({ verb: v.id, pron: p.id, time: t.id, tense, form, wq })
+                checkBuilt(b, form, `move ${p.id}/${v.id}/${tense}/${form}/${wq ?? 'janein'}`)
+                if (form === 'quest') quests++
+                if (wq) wquests++
+                built++
+              }
+            } else {
+              for (const p of PRONOUNS_C) for (const nid of allowedNouns(v)) {
+                const b = buildSentence({ verb: v.id, pron: p.id, noun: nid, time: 'heute', tense, form, wq })
+                checkBuilt(b, form, `${v.kind} ${p.id}/${nid}/${tense}/${form}/${wq ?? 'janein'}`)
+                if (form === 'quest') quests++
+                if (wq) wquests++
+                built++
+              }
             }
-          } else if (v.kind === 'move') {
-            for (const p of PRONOUNS_C) for (const t of TIMES_C.filter((x) => x.tenses.includes(tense))) {
-              const b = buildSentence({ verb: v.id, pron: p.id, time: t.id, tense, form })
-              checkBuilt(b, form, `move ${p.id}/${v.id}/${tense}/${form}`)
-              if (form === 'quest') quests++
-              built++
-            }
-          } else {
-            for (const p of PRONOUNS_C) for (const nid of allowedNouns(v)) {
-              const b = buildSentence({ verb: v.id, pron: p.id, noun: nid, time: 'heute', tense, form })
-              checkBuilt(b, form, `${v.kind} ${p.id}/${nid}/${tense}/${form}`)
-              if (form === 'quest') quests++
-              built++
-            }
+          } catch (e) {
+            fail(`${v.id}/${tense}/${form}/${wq ?? 'janein'}: впав двигун — ${e}`)
           }
-        } catch (e) {
-          fail(`${v.id}/${tense}/${form}: впав двигун — ${e}`)
         }
       }
     }
   }
-  console.log(`Зібрано речень у матриці: ${built}, з них питань: ${quests}`)
+  console.log(`Зібрано речень у матриці: ${built}, з них питань: ${quests} (W-питань: ${wquests})`)
 
   // 10d. Випадкові речення завжди коректні (усі три форми)
   let rndQuest = 0
@@ -423,6 +490,7 @@ console.log('\n=== Конструктор ===')
     if (!b.uk.trim() || !b.ru.trim() || !b.tokens.length) fail(`randomBuilt: неповне: ${b.de}`)
     if (b.form === 'quest') {
       rndQuest++
+      if (b.wq && !b.de.startsWith(`${WQ_DE[b.wq]} `)) fail(`randomBuilt: W-слово не перше: ${b.de}`)
       if (!b.de.endsWith('?') || !b.uk.endsWith('?') || !b.ru.endsWith('?'))
         fail(`randomBuilt: питання без «?»: ${b.de} / ${b.uk}`)
     } else if (!b.de.endsWith('.')) {

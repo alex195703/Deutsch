@@ -5,18 +5,19 @@
 // Два режими:
 //   🛠 Збирати — обираєш слово з кожної групи (займенник,
 //      дієслово, іменник/прикметник), час і форму (ствердження /
-//      заперечення / питання Ja-Nein) — двигун збирає правильне
-//      речення + переклад + пояснення.
+//      заперечення / питання: Ja-Nein або з питальним словом) —
+//      двигун збирає правильне речення + переклад + пояснення.
 //   🎯 Тренувати — 8 раундів: переклад → зібрати німецьке
-//      речення з перемішаних слів (серед них і питання — ❓).
+//      речення з перемішаних слів (серед них і питання — ❓,
+//      як Ja/Nein-, так і W-питання).
 // ============================================================
 
 import { useMemo, useState } from 'react'
 import { useL } from '@/lib/i18n'
 import {
-  ADJS_C, DEFAULT_TIME, NOUNS_C, PRONOUNS_C, TIMES_C, TENSE_LABEL, VERBS_C,
-  allowedNouns, buildSentence, randomBuilt, slotFor,
-  type Built, type SentenceForm, type Tense,
+  ADJS_C, DEFAULT_TIME, NOUNS_C, PRONOUNS_C, TIMES_C, TENSE_LABEL, VERBS_C, W_WORDS,
+  allowedNouns, buildSentence, randomBuilt, slotFor, wqFor,
+  type Built, type SentenceForm, type Tense, type WWord,
 } from '@/lib/deutsch-builder'
 import { SpeakBtn, shuffle } from '@/lib/trainer'
 
@@ -68,14 +69,18 @@ function BuildMode() {
   const [time, setTime] = useState<string | null>('heute')
   const [tense, setTense] = useState<Tense>('praesens')
   const [form, setForm] = useState<SentenceForm>('pos')
+  const [wq, setWq] = useState<WWord | null>(null)
 
   const v = VERBS_C.find((x) => x.id === verb) ?? null
   const slot = v ? slotFor(v) : 'noun'
+  // питальні слова, які пасують до схеми поточного дієслова
+  const wqList = v ? W_WORDS.filter((w) => wqFor(v).includes(w.id)) : []
 
   const chooseVerb = (id: string) => {
     setVerb(id)
     const nv = VERBS_C.find((x) => x.id === id)
     if (!nv) return
+    if (wq && !wqFor(nv).includes(wq)) setWq(null)
     const s = slotFor(nv)
     if (s === 'adj') {
       setNoun(null)
@@ -99,18 +104,21 @@ function BuildMode() {
 
   const built = useMemo(() => {
     try {
-      return buildSentence({ pron, verb, noun, adj, time: time ?? DEFAULT_TIME[tense], tense, form })
+      return buildSentence({ pron, verb, noun, adj, time: time ?? DEFAULT_TIME[tense], tense, form, wq })
     } catch {
       return null
     }
-  }, [pron, verb, noun, adj, time, tense, form])
+  }, [pron, verb, noun, adj, time, tense, form, wq])
 
   const randomize = () => {
     const nv = VERBS_C[Math.floor(Math.random() * VERBS_C.length)]
     const t: Tense = (['praesens', 'vergangen', 'zukunft'] as const)[Math.floor(Math.random() * 3)]
     setTense(t)
     const r = Math.random()
-    setForm(r < 0.3 ? 'quest' : r < 0.55 ? 'neg' : 'pos')
+    const f: SentenceForm = r < 0.3 ? 'quest' : r < 0.55 ? 'neg' : 'pos'
+    setForm(f)
+    const ws = wqFor(nv)
+    setWq(f === 'quest' && Math.random() < 0.4 ? ws[Math.floor(Math.random() * ws.length)] : null)
     setVerb(nv.id)
     const s = slotFor(nv)
     if (s === 'adj') {
@@ -244,10 +252,34 @@ function BuildMode() {
         <button type="button" onClick={() => setForm('neg')} className={chip(form === 'neg')}>
           ✗ {L('заперечення', 'отрицание')}
         </button>
-        <button type="button" onClick={() => setForm('quest')} className={chip(form === 'quest')} title={L('Ja/Nein-Frage: дієслово на 1-му місці', 'Ja/Nein-Frage: глагол на 1-м месте')}>
+        <button type="button" onClick={() => setForm('quest')} className={chip(form === 'quest')} title={L('Ja/Nein-Frage або W-питання', 'Ja/Nein-Frage или W-вопрос')}>
           ❓ {L('питання', 'вопрос')}
         </button>
       </div>
+
+      {/* питальні слова (лише для форми ❓ питання) */}
+      {form === 'quest' && wqList.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-zinc-400">
+            ❓ {L('Питальне слово', 'Вопросительное слово')}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setWq(null)}
+              className={chip(wq === null)}
+              title={L('Ja/Nein-Frage: дієслово на 1-му місці', 'Ja/Nein-Frage: глагол на 1-м месте')}
+            >
+              {L('без слова (Ja/Nein)', 'без слова (Ja/Nein)')}
+            </button>
+            {wqList.map((w) => (
+              <button key={w.id} type="button" onClick={() => setWq(w.id)} className={chip(wq === w.id)}>
+                {w.de} <span className="font-normal opacity-60">· {L(w.uk, w.ru)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* результат */}
       {built ? (
@@ -342,7 +374,9 @@ function QuizMode({ record }: { record: (key: string, ok: boolean) => void }) {
       <div className="rounded-3xl border-2 border-zinc-800 bg-white p-6 text-center shadow-md sm:p-8">
         <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
           {item.form === 'quest'
-            ? L('❓ Це питання (Ja/Nein-Frage) — збері його за перекладом', '❓ Это вопрос (Ja/Nein-Frage) — собери его по переводу')
+            ? item.wq
+              ? L('❓ W-питання: питальне слово — перше слово речення!', '❓ W-вопрос: вопросительное слово — первое слово предложения!')
+              : L('❓ Це питання (Ja/Nein-Frage) — збері його за перекладом', '❓ Это вопрос (Ja/Nein-Frage) — собери его по переводу')
             : L('Збери німецьке речення за перекладом', 'Собери немецкое предложение по переводу')}
         </p>
         <p className="mt-3 text-xl font-black leading-snug text-zinc-900">{item.uk}</p>

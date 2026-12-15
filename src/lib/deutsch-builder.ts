@@ -20,14 +20,20 @@
 // Минулого sein/haben — Präteritum (war/hatte), решти — Perfekt.
 //
 // Форма речення (SentenceForm): ствердження / заперечення /
-//   питання (Ja/Nein-Frage — дієслово на 1-му місці: Lese ich das Buch?).
-//   У питанні заперечення не комбінується, переклад uk/ru змінює лише знак «?».
+//   питання — Ja/Nein-Frage (дієслово на 1-му місці: Lese ich das Buch?)
+//   або W-питання з питальним словом (Wohin gehst du? Wer liest das Buch?):
+//   W-слово на 1-му місці, дієслово одразу за ним (V2); wer — питання до
+//   підмета (3-тє лице однини, займенник зникає); заперечення в питанні
+//   не комбінується, переклад uk/ru змінює лише знак «?».
 // ============================================================
 
 export type Tense = 'praesens' | 'vergangen' | 'zukunft'
 
-/** Форма речення: ствердження / заперечення / питання (Ja/Nein-Frage) */
+/** Форма речення: ствердження / заперечення / питання (Ja/Nein або з W-словом) */
 export type SentenceForm = 'pos' | 'neg' | 'quest'
+
+/** Питальні слова (W-Wörter) — які схеми які приймають, див. wqFor() */
+export type WWord = 'wer' | 'was' | 'wohin' | 'woher' | 'wann' | 'warum' | 'wie'
 
 // ---------- ЗАЙМЕННИКИ ----------
 
@@ -453,6 +459,8 @@ export type Built = {
   uk: string
   ru: string
   form: SentenceForm
+  /** питальне слово, якщо це W-питання */
+  wq?: WWord
   /** слова німецького речення без крапки — для вправи «збери» */
   tokens: string[]
   notes: { uk: string; ru: string }[]
@@ -467,6 +475,8 @@ export type BuildInput = {
   time?: string | null
   tense: Tense
   form: SentenceForm
+  /** питальне слово — лише разом із form: 'quest' (без нього — Ja/Nein-Frage) */
+  wq?: WWord | null
 }
 
 const noun = (id: string) => NOUNS_C.find((n) => n.id === id)
@@ -485,6 +495,36 @@ const Q_NOTE = {
   uk: 'Питання без питомого слова (Ja/Nein-Frage): дієслово стає на 1-ше місце, підмет — одразу після нього. В українській/російській порядок слів не змінюється — лише знак «?».',
   ru: 'Вопрос без вопросительного слова (Ja/Nein-Frage): глагол выходит на 1-е место, подлежащее — сразу после него. В русском/украинском порядок слов не меняется — только знак «?».',
 }
+
+/** спільне пояснення до W-питання */
+const W_NOTE = {
+  uk: 'W-питання: питальне слово на 1-му місці, дієслово одразу за ним — на 2-й (правило V2). В українській/російській порядок слів такий самий, як у розповідному реченні.',
+  ru: 'W-вопрос: вопросительное слово на 1-м месте, глагол сразу за ним — на 2-м (правило V2). В русском/украинском порядок слов такой же, как в повествовательном предложении.',
+}
+
+/** wer — особливий випадок: питання до підмета */
+const WER_NOTE = {
+  uk: 'wer — питання до підмета: займенник-підмет зникає, дієслово стає у 3-тю особу однини: Wer liest? — Хто читає?',
+  ru: 'wer — вопрос к подлежащему: местоимение-подлежащее исчезает, глагол встаёт в 3-е лицо единственного числа: Wer liest? — Кто читает?',
+}
+
+/** питальні слова з підписами — для чіпів UI */
+export const W_WORDS: { id: WWord; de: string; uk: string; ru: string }[] = [
+  { id: 'wer', de: 'Wer?', uk: 'хто', ru: 'кто' },
+  { id: 'was', de: 'Was?', uk: 'що', ru: 'что' },
+  { id: 'wohin', de: 'Wohin?', uk: 'куди', ru: 'куда' },
+  { id: 'woher', de: 'Woher?', uk: 'звідки', ru: 'откуда' },
+  { id: 'wann', de: 'Wann?', uk: 'коли', ru: 'когда' },
+  { id: 'warum', de: 'Warum?', uk: 'чому', ru: 'почему' },
+  { id: 'wie', de: 'Wie?', uk: 'як', ru: 'как' },
+]
+
+export const WQ_DE: Record<WWord, string> = { wer: 'Wer', was: 'Was', wohin: 'Wohin', woher: 'Woher', wann: 'Wann', warum: 'Warum', wie: 'Wie' }
+const WQ_UK: Record<WWord, string> = { wer: 'хто', was: 'що', wohin: 'куди', woher: 'звідки', wann: 'коли', warum: 'чому', wie: 'як' }
+const WQ_RU: Record<WWord, string> = { wer: 'кто', was: 'что', wohin: 'куда', woher: 'откуда', wann: 'когда', warum: 'почему', wie: 'как' }
+
+/** зібрати речення з частин, пропустивши порожні (для W-гілок) */
+const wJoin = (xs: (string | undefined | null)[]): string => xs.filter((x) => x !== undefined && x !== null && x !== '').join(' ')
 
 /** «прочитав» → прочитала/прочитало/прочитали; «пішов» → пішла/пішло/пішли */
 export function ukPastForm(pastM: string, kind: CPron['pk']): string {
@@ -547,7 +587,7 @@ function subjRu(p: CPron): string {
 
 // --- P1: sein + прикметник (підмет — іменник) ---
 
-function buildSein(nId: string, aId: string, tense: Tense, form: SentenceForm): Built {
+function buildSein(nId: string, aId: string, tense: Tense, form: SentenceForm, wq?: WWord): Built {
   const n = noun(nId)
   const a = adj(aId)
   if (!n || !a) throw new Error('sein: потрібні іменник і прикметник')
@@ -559,6 +599,36 @@ function buildSein(nId: string, aId: string, tense: Tense, form: SentenceForm): 
   const neg = form === 'neg'
   const quest = form === 'quest'
   const end = quest ? '?' : '.'
+  // W-питання: wie питає про якість (відповідь — прикметник), warum — про причину
+  if (quest && wq === 'wie') {
+    const de2 = tense === 'praesens' ? `Wie ist ${n.deNp}?` : tense === 'vergangen' ? `Wie war ${n.deNp}?` : `Wie wird ${n.deNp} sein?`
+    const uk2 = tense === 'praesens' ? `Як ${n.uk}?` : tense === 'vergangen' ? `Як ${WAS_UK[gUk]} ${n.uk}?` : `Як ${BE_FUT_UK[gUk]} ${n.uk}?`
+    const ru2 = tense === 'praesens' ? `Как ${n.ru}?` : tense === 'vergangen' ? `Как ${WAS_RU[gRu]} ${n.ru}?` : `Как ${BE_FUT_RU[gRu]} ${n.ru}?`
+    return {
+      de: de2, uk: uk2, ru: ru2, form, wq,
+      tokens: tokensOf(de2),
+      notes: [
+        W_NOTE,
+        { uk: 'wie — питання про ознаку/стан: відповідь — прикметник (Der Kaffee ist gut).', ru: 'wie — вопрос о признаке/состоянии: ответ — прилагательное (Der Kaffee ist gut).' },
+      ],
+      key: `build:${n.id}-sein-${a.id}-${tense}-quest-wie`,
+    }
+  }
+  if (quest && wq === 'warum') {
+    const auxW = tense === 'praesens' ? 'ist' : tense === 'vergangen' ? 'war' : 'wird'
+    const beUkW = tense === 'praesens' ? '' : tense === 'vergangen' ? `${WAS_UK[gUk]} ` : `${BE_FUT_UK[gUk]} `
+    const beRuW = tense === 'praesens' ? '' : tense === 'vergangen' ? `${WAS_RU[gRu]} ` : `${BE_FUT_RU[gRu]} `
+    const de2 = `Warum ${auxW} ${n.deNp} ${a.de}${tense === 'zukunft' ? ' sein' : ''}?`
+    return {
+      de: de2,
+      uk: `Чому ${n.uk} ${beUkW}${adjUk}?`,
+      ru: `Почему ${n.ru} ${beRuW}${tense === 'zukunft' ? adjRuF : adjRu}?`,
+      form, wq,
+      tokens: tokensOf(de2),
+      notes: [W_NOTE, { uk: 'warum питає про причину — відповідь починається з «weil …» (бо).', ru: 'warum спрашивает о причине — ответ начинается с «weil …» (потому что).' }],
+      key: `build:${n.id}-sein-${a.id}-${tense}-quest-warum`,
+    }
+  }
   let de: string
   let uk: string
   let ru: string
@@ -593,7 +663,7 @@ const HABEN_AUX = ['habe', 'hast', 'hat', 'haben', 'habt', 'haben']
 const HABEN_PRET = ['hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten']
 const SEIN_AUX = ['bin', 'bist', 'ist', 'sind', 'seid', 'sind']
 
-function buildHaben(pId: string, nId: string, tense: Tense, form: SentenceForm): Built {
+function buildHaben(pId: string, nId: string, tense: Tense, form: SentenceForm, wq?: WWord): Built {
   const p = pron(pId)
   const n = noun(nId)
   if (!p || !n || !n.habNp) throw new Error('haben: цей іменник не поєднується')
@@ -601,6 +671,39 @@ function buildHaben(pId: string, nId: string, tense: Tense, form: SentenceForm):
   const quest = form === 'quest'
   const end = quest ? '?' : '.'
   const obj = neg ? n.kein : n.habNp
+  // W-питання: wer — до підмета (3-тє лице), was — до додатка (без нього),
+  // wann/warum — до всього речення; переклад у стилі «у кого є …»
+  if (quest && wq) {
+    const aux6 = tense === 'praesens' ? HABEN_AUX : HABEN_PRET
+    const idx = wq === 'wer' ? 2 : p.idx
+    const fut = tense === 'zukunft'
+    const verbW = fut ? WERDEN[idx] : aux6[idx]
+    const de2 = wJoin([
+      WQ_DE[wq],
+      verbW,
+      wq === 'wer' ? '' : p.deS,
+      wq === 'was' ? '' : obj,
+      fut ? 'haben' : '',
+    ]) + '?'
+    const whoUk = wq === 'wer' ? 'У кого' : `${cap(WQ_UK[wq])} ${p.ukHave}`
+    const whoRu = wq === 'wer' ? 'У кого' : `${cap(WQ_RU[wq])} ${p.ruHave}`
+    const beUkW = tense === 'praesens' ? 'є' : tense === 'vergangen' ? '' : BE_FUT_UK[n.g]
+    const beRuW = tense === 'praesens' ? 'есть' : tense === 'vergangen' ? '' : BE_FUT_RU[n.gRu ?? n.g]
+    const npUk = tense === 'vergangen' ? n.ukBe : `${beUkW} ${n.uk}`
+    const npRu = tense === 'vergangen' ? n.ruBe : `${beRuW} ${n.ru}`
+    const uk2 = wq === 'was'
+      ? `Що ${p.ukHave} ${tense === 'praesens' ? 'є' : tense === 'vergangen' ? 'було' : 'буде'}?`
+      : `${whoUk} ${npUk}?`
+    const ru2 = wq === 'was'
+      ? `Что ${p.ruHave} ${tense === 'praesens' ? 'есть' : tense === 'vergangen' ? 'было' : 'будет'}?`
+      : `${whoRu} ${npRu}?`
+    return {
+      de: de2, uk: uk2, ru: ru2, form, wq,
+      tokens: tokensOf(de2),
+      notes: wq === 'wer' ? [W_NOTE, WER_NOTE] : [W_NOTE],
+      key: `build:${p.id}-haben-${n.id}-${tense}-quest-${wq}`,
+    }
+  }
   let de: string
   let uk: string
   let ru: string
@@ -641,7 +744,7 @@ function buildHaben(pId: string, nId: string, tense: Tense, form: SentenceForm):
 
 // --- P3: перехідне дієслово + час + об'єкт ---
 
-function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: Tense, form: SentenceForm): Built {
+function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: Tense, form: SentenceForm, wq?: WWord): Built {
   const p = pron(pId)
   const v = verb(vId)
   const n = noun(nId)
@@ -666,6 +769,54 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
   const srC = t.first ? sr : cap(sr)
   // переклад відмінюється за своїм індексом (man → множина, Sie → «ви»)
   const trIdx = p.idxTr ?? p.idx
+  // W-питання: wer — до підмета (дієслово 3-тє лице, займенник зникає),
+  // was — до додатка (додаток зникає), wann — без обставини часу, warum — усе речення
+  if (quest && wq) {
+    const wer = wq === 'wer'
+    const idx = wer ? 2 : p.idx
+    const dropT = wq === 'wann'
+    const aux6 = v.aux === 'sein' ? SEIN_AUX : HABEN_AUX
+    const verbW = tense === 'praesens' ? v.forms[idx] : tense === 'vergangen' ? aux6[idx] : WERDEN[idx]
+    const tail = tense === 'vergangen' ? v.part : tense === 'zukunft' ? v.inf : ''
+    const ukV = tense === 'praesens'
+      ? v.uk6?.[wer ? 2 : trIdx] ?? ''
+      : tense === 'vergangen'
+        ? ukPastForm(v.ukPastM ?? '', wer ? 'm' : p.pk)
+        : v.ukFut6?.[wer ? 2 : trIdx] ?? ''
+    const ruV = tense === 'praesens'
+      ? v.ru6?.[wer ? 2 : trIdx] ?? ''
+      : tense === 'vergangen'
+        ? ruPastForm(v.ruPastM ?? '', wer ? 'm' : p.pk)
+        : ruFut(v, wer ? 2 : trIdx)
+    const de2 = wJoin([
+      WQ_DE[wq],
+      verbW,
+      wer ? '' : p.deS,
+      dropT ? '' : t.de,
+      wq === 'was' ? '' : o.np,
+      tail,
+    ]) + '?'
+    const uk2 = wJoin([
+      cap(WQ_UK[wq]),
+      wer ? '' : p.ukL,
+      dropT ? '' : t.uk,
+      ukV,
+      wq === 'was' ? '' : ukObj,
+    ]) + '?'
+    const ru2 = wJoin([
+      cap(WQ_RU[wq]),
+      wer ? '' : p.ruL,
+      dropT ? '' : t.ru,
+      ruV,
+      wq === 'was' ? '' : ruObj,
+    ]) + '?'
+    return {
+      de: de2, uk: uk2, ru: ru2, form, wq,
+      tokens: tokensOf(de2),
+      notes: wer ? [W_NOTE, WER_NOTE] : [W_NOTE],
+      key: `build:${p.id}-${v.id}-${n.id}-${t.id}-${tense}-quest-${wq}`,
+    }
+  }
   let de: string
   let uk: string
   let ru: string
@@ -723,7 +874,7 @@ function buildTrans(pId: string, vId: string, nId: string, tId: string, tense: T
 
 const NEED_PRET = ['brauchte', 'brauchtest', 'brauchte', 'brauchten', 'brauchtet', 'brauchten']
 
-function buildNeed(pId: string, vId: string, nId: string, tense: Tense, form: SentenceForm): Built {
+function buildNeed(pId: string, vId: string, nId: string, tense: Tense, form: SentenceForm, wq?: WWord): Built {
   const p = pron(pId)
   const v = verb(vId)
   const n = noun(nId)
@@ -739,6 +890,37 @@ function buildNeed(pId: string, vId: string, nId: string, tense: Tense, form: Se
   const beRu = WAS_RU[gRu]
   const futUk = BE_FUT_UK[g]
   const futRu = BE_FUT_RU[gRu]
+  // W-питання: wer → «Кому потрібен …?», was → «Що потрібно?» (без іменника),
+  // wann/warum — до всього речення
+  if (quest && wq) {
+    const idx = wq === 'wer' ? 2 : p.idx
+    const verbW = tense === 'praesens' ? v.forms[idx] : tense === 'vergangen' ? NEED_PRET[idx] : WERDEN[idx]
+    const de2 = wJoin([
+      WQ_DE[wq],
+      verbW,
+      wq === 'wer' ? '' : p.deS,
+      wq === 'was' ? '' : np,
+      tense === 'zukunft' ? 'brauchen' : '',
+    ]) + '?'
+    const needUk = tense === 'praesens' ? n.ukNeed : tense === 'vergangen' ? `${beUk} ${n.ukNeed}` : n.ukNeed.replace(/^(потріб\S+)\s/, `$1 ${futUk} `)
+    const needRu = tense === 'praesens' ? n.ruNeed : tense === 'vergangen' ? `${beRu} ${n.ruNeed}` : n.ruNeed.replace(/^(нуж\S+)\s/, `$1 ${futRu} `)
+    const uk2 = wq === 'wer'
+      ? `Кому ${needUk}?`
+      : wq === 'was'
+        ? `Що ${p.ukNeed} ${tense === 'praesens' ? 'потрібно' : tense === 'vergangen' ? 'було потрібно' : 'буде потрібно'}?`
+        : `${cap(WQ_UK[wq])} ${p.ukNeed} ${needUk}?`
+    const ru2 = wq === 'wer'
+      ? `Кому ${needRu}?`
+      : wq === 'was'
+        ? `Что ${p.ruNeed} ${tense === 'praesens' ? 'нужно' : tense === 'vergangen' ? 'было нужно' : 'будет нужно'}?`
+        : `${cap(WQ_RU[wq])} ${p.ruNeed} ${needRu}?`
+    return {
+      de: de2, uk: uk2, ru: ru2, form, wq,
+      tokens: tokensOf(de2),
+      notes: wq === 'wer' ? [W_NOTE, WER_NOTE] : [W_NOTE],
+      key: `build:${p.id}-brauchen-${n.id}-${tense}-quest-${wq}`,
+    }
+  }
   let de: string
   let uk: string
   let ru: string
@@ -780,7 +962,7 @@ function buildNeed(pId: string, vId: string, nId: string, tense: Tense, form: Se
 
 // --- P4: рух (gehen / kommen) + час ---
 
-function buildMove(pId: string, vId: string, tId: string, tense: Tense, form: SentenceForm): Built {
+function buildMove(pId: string, vId: string, tId: string, tense: Tense, form: SentenceForm, wq?: WWord): Built {
   const p = pron(pId)
   const v = verb(vId)
   const t = time(tId)
@@ -799,6 +981,49 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, form: Se
   const srC = t.first ? sr : cap(sr)
   // переклад відмінюється за своїм індексом (man → множина, Sie → «ви»)
   const trIdx = p.idxTr ?? p.idx
+  // W-питання: wohin (gehen/fahren), woher (kommen), wann (без часу), warum
+  if (quest && wq) {
+    const dropT = wq === 'wann'
+    const tDe = dropT ? '' : ` ${t.de}`
+    const tUk = dropT ? '' : ` ${t.uk}`
+    const tRu = dropT ? '' : ` ${t.ru}`
+    let verbW: string
+    let ukV: string
+    let ruV: string
+    let de2: string
+    if (tense === 'praesens') {
+      verbW = v.forms[p.idx]
+      ukV = v.uk6?.[trIdx] ?? ''
+      ruV = v.ru6?.[trIdx] ?? ''
+      de2 = `${WQ_DE[wq]} ${verbW} ${p.deS}${tDe}?`
+    } else if (tense === 'vergangen') {
+      verbW = SEIN_AUX[p.idx]
+      ukV = ukPastForm(v.ukPastM ?? '', p.pk)
+      ruV = ruPastForm(v.ruPastM ?? '', p.pk)
+      de2 = `${WQ_DE[wq]} ${verbW} ${p.deS}${tDe} ${v.part}?`
+    } else {
+      verbW = WERDEN[p.idx]
+      ukV = v.ukFut6?.[trIdx] ?? ''
+      ruV = ruFut(v, trIdx)
+      de2 = `${WQ_DE[wq]} ${verbW} ${p.deS}${tDe} ${v.inf}?`
+    }
+    const notes: { uk: string; ru: string }[] = [W_NOTE]
+    if (wq === 'wohin')
+      notes.push({ uk: 'wohin — «куди?» (напрямок руху). Відповідь: nach/zu/in + місто чи місце.', ru: 'wohin — «куда?» (направление движения). Ответ: nach/zu/in + город или место.' })
+    if (wq === 'woher')
+      notes.push({ uk: 'woher — «звідки?» (початок руху). Відповідь: aus + місто/країна.', ru: 'woher — «откуда?» (начало движения). Ответ: aus + город/страна.' })
+    if (wq === 'wann' || wq === 'warum')
+      notes.push({ uk: 'wann — «коли?» (час), warum — «чому?» (причина).', ru: 'wann — «когда?» (время), warum — «почему?» (причина).' })
+    return {
+      de: de2,
+      uk: `${cap(WQ_UK[wq])} ${p.ukL}${tUk} ${ukV}?`,
+      ru: `${cap(WQ_RU[wq])} ${p.ruL}${tRu} ${ruV}?`,
+      form, wq,
+      tokens: tokensOf(de2),
+      notes,
+      key: `build:${p.id}-${v.id}-${t.id}-${tense}-quest-${wq}`,
+    }
+  }
   let de: string
   let uk: string
   let ru: string
@@ -839,16 +1064,30 @@ function buildMove(pId: string, vId: string, tId: string, tense: Tense, form: Se
   }
 }
 
+/** Питальні слова, які пасують до схеми цього дієслова */
+export function wqFor(v: CVerb): WWord[] {
+  if (v.kind === 'sein') return ['wie', 'warum'] // підмет-іменник: питаємо про ознаку/причину
+  if (v.kind === 'move') {
+    // woher — лише kommen (звідки приходять), wohin — gehen/fahren (куди йдуть/їдуть)
+    if (v.id === 'kommen') return ['woher', 'wann', 'warum']
+    return ['wohin', 'wann', 'warum']
+  }
+  return ['wer', 'was', 'wann', 'warum'] // haben / перехідні / brauchen
+}
+
 /** Головна функція: зібрати речення за вибором користувача. */
 export function buildSentence(input: BuildInput): Built {
   const v = verb(input.verb ?? '')
   if (!v) throw new Error('Оберіть дієслово')
-  if (v.kind === 'sein') return buildSein(input.noun ?? '', input.adj ?? '', input.tense, input.form)
-  if (v.kind === 'haben') return buildHaben(input.pron ?? '', input.noun ?? '', input.tense, input.form)
-  if (v.kind === 'need') return buildNeed(input.pron ?? '', v.id, input.noun ?? '', input.tense, input.form)
+  const wq = input.form === 'quest' ? input.wq ?? undefined : undefined
+  if (wq && !wqFor(v).includes(wq))
+    throw new Error(`Питальне слово «${WQ_DE[wq]}» не пасує до цієї схеми (${v.inf})`)
+  if (v.kind === 'sein') return buildSein(input.noun ?? '', input.adj ?? '', input.tense, input.form, wq)
+  if (v.kind === 'haben') return buildHaben(input.pron ?? '', input.noun ?? '', input.tense, input.form, wq)
+  if (v.kind === 'need') return buildNeed(input.pron ?? '', v.id, input.noun ?? '', input.tense, input.form, wq)
   if (v.kind === 'move')
-    return buildMove(input.pron ?? '', v.id, input.time ?? DEFAULT_TIME[input.tense], input.tense, input.form)
-  return buildTrans(input.pron ?? '', v.id, input.noun ?? '', input.time ?? DEFAULT_TIME[input.tense], input.tense, input.form)
+    return buildMove(input.pron ?? '', v.id, input.time ?? DEFAULT_TIME[input.tense], input.tense, input.form, wq)
+  return buildTrans(input.pron ?? '', v.id, input.noun ?? '', input.time ?? DEFAULT_TIME[input.tense], input.tense, input.form, wq)
 }
 
 // --- допоміжне для UI ---
@@ -877,12 +1116,14 @@ export function randomBuilt(): Built {
       const tense = pick<Tense>(['praesens', 'vergangen', 'zukunft'])
       const r = Math.random()
       const form: SentenceForm = r < 0.3 ? 'quest' : r < 0.55 ? 'neg' : 'pos'
+      // серед питальних ~40 % — W-питання з питальним словом
+      const wq = form === 'quest' && Math.random() < 0.4 ? pick(wqFor(v)) : undefined
       if (v.kind === 'sein') {
-        return buildSentence({ verb: v.id, noun: pick(NOUNS_C).id, adj: pick(ADJS_C).id, tense, form })
+        return buildSentence({ verb: v.id, noun: pick(NOUNS_C).id, adj: pick(ADJS_C).id, tense, form, wq })
       }
       if (v.kind === 'move') {
         const ts = TIMES_C.filter((t) => t.tenses.includes(tense))
-        return buildSentence({ verb: v.id, pron: pick(PRONOUNS_C).id, time: pick(ts).id, tense, form })
+        return buildSentence({ verb: v.id, pron: pick(PRONOUNS_C).id, time: pick(ts).id, tense, form, wq })
       }
       const allowed = allowedNouns(v)
       if (!allowed.length) continue
@@ -894,6 +1135,7 @@ export function randomBuilt(): Built {
         time: pick(ts).id,
         tense,
         form,
+        wq,
       })
     } catch {
       /* спробувати ще раз */
